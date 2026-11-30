@@ -25,7 +25,7 @@ const AddProjectModal = ({ isOpen, onClose, allSystemProjects = [], onCreateProj
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const cleanId = projectId.trim();
     const cleanName = projectName.trim();
@@ -74,8 +74,8 @@ const AddProjectModal = ({ isOpen, onClose, allSystemProjects = [], onCreateProj
       hardwareList
     };
 
-    onCreateProject(newProject);
-    handleClose();
+    const created = await onCreateProject(newProject);
+    if (created !== false) handleClose();
   };
 
   const handleClose = () => {

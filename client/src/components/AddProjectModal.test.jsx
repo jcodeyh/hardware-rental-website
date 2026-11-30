@@ -83,6 +83,18 @@ describe('AddProjectModal', () => {
     expect(onCreateProject).toHaveBeenCalledWith(expect.objectContaining({ id: 'proj-9', hardwareList: [] }))
   })
 
+  it('stays open with the form intact when the project is not created', async () => {
+    setup()
+    const ui = userEvent.setup()
+    const { onCreateProject, onClose } = renderModal()
+    onCreateProject.mockResolvedValue(false)
+    await fillDetails(ui)
+    await ui.click(screen.getByRole('button', { name: 'Create' }))
+    await vi.waitFor(() => expect(onCreateProject).toHaveBeenCalled())
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Project ID')).toHaveValue('proj-9')
+  })
+
   it('rejects a project ID that already exists', async () => {
     setup()
     const ui = userEvent.setup()
