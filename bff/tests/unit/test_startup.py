@@ -184,6 +184,11 @@ async def test_serve_closes_the_runtime_after_termination(monkeypatch):
     [
         ({"grpc_host": "0.0.0.0", "session_secret": "s"}, "GRPC_HOST=127.0.0.1"),
         ({"session_secret": ""}, "SESSION_SECRET is required"),
+        ({"session_secret": "s"}, "USERS_GRPC_TARGET is required"),
+        (
+            {"session_secret": "s", "users_grpc_target": "127.0.0.1:1"},
+            "VENDORS_GRPC_TARGET is required",
+        ),
     ],
 )
 async def test_main_checks_settings_before_starting_anything(monkeypatch, values, message):
@@ -200,34 +205,6 @@ async def test_main_checks_settings_before_starting_anything(monkeypatch, values
         await serve.main()
 
     assert started == []
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "values, message",
-    [
-        ({}, "USERS_GRPC_TARGET is required"),
-        ({"users_grpc_target": "127.0.0.1:1"}, "VENDORS_GRPC_TARGET is required"),
-    ],
-)
-async def test_main_requires_users_and_vendors_targets(monkeypatch, values, message):
-    _use(monkeypatch, serve, session_secret="s", **values)
-
-    async def start():
-        return FakeRuntime()
-
-    monkeypatch.setattr(serve, "start_grpc_runtime", start)
-
-    try:
-        with pytest.raises(ValueError, match=message):
-            await serve.main()
-    finally:
-        await app.state.grpc_channel.close()
-        app.state.grpc_channel = None
-        users = getattr(app.state, "users", None)
-        if users is not None:
-            await users.close()
-        app.state.users = None
 
 
 @pytest.mark.asyncio
