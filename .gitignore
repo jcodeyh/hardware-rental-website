@@ -9,4 +9,6 @@
 server.zip
 /hardware.proto
 /Projects Team API Contract v1.4 v2.docx
-/docs/
+/docs/*
+!/docs/architecture.md
+!/docs/video-guide.md
