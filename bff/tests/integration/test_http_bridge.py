@@ -20,6 +20,7 @@ class FakeProjects:
     def __init__(self):
         self.created = []
         self.joined = []
+        self.left = []
         self.searches = []
         self.budget_requests = []
         self.budget_response = None
@@ -52,6 +53,16 @@ class FakeProjects:
     async def join_project(self, data):
         self.joined.append(data)
         return {"success": True, "errorMessage": ""}
+
+    async def leave_project(self, data):
+        self.left.append(data)
+        return {"success": True, "errorMessage": ""}
+
+    async def get_unit_price(self, category):
+        return {"category": category, "austin": {"available": True, "stats": {"median": 443.0}}}
+
+    async def get_department_spend(self, keyword):
+        return {"keyword": keyword, "departments": [{"name": "Public Works", "total": 1200.5}]}
 
     async def get_budget_context(self, data):
         self.budget_requests.append(data)
@@ -593,3 +604,214 @@ async def test_expired_access_token_ends_the_session(vendors_bff):
     assert response.status_code == 401
     assert response.json()["error"] == "Your session expired. Log in again."
     assert (await client.get("/auth/me")).status_code == 401
+
+
+def _raises(error):
+    async def call(*args, **kwargs):
+        raise error
+    return call
+
+
+def _rpc_error(code, details):
+    return grpc.aio.AioRpcError(code, grpc.aio.Metadata(), grpc.aio.Metadata(), details)
+
+
+@pytest.mark.asyncio
+async def test_health_needs_no_login(bff):
+    client, _, _ = bff
+    response = await client.get("/healthz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.asyncio
+async def test_reports_when_grpc_is_not_started(bff):
+    client, _, _ = bff
+    await _log_in(client)
+    channel = app.state.grpc_channel
+    app.state.grpc_channel = None
+    try:
+        response = await client.get("/projects")
+    finally:
+        app.state.grpc_channel = channel
+    assert response.status_code == 503
+    assert response.json()["error"] == "BFF gRPC not started"
+
+
+@pytest.mark.asyncio
+async def test_leave_project_uses_session_identity(bff):
+    client, projects, _ = bff
+    await _log_in(client)
+    left = await client.post("/projects/leave", json={
+        "projectId": "P_OWN", "userId": "u_forged", "orgId": "DAL",
+    })
+    assert left.status_code == 200
+    assert left.json() == {"success": True}
+    assert projects.left == [{"projectId": "P_OWN", "orgId": "AUS", "userId": "u_maria"}]
+    assert (await client.post("/projects/leave", json={"projectId": ""})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_projects_filters_by_project_id(bff):
+    client, projects, _ = bff
+    await _log_in(client)
+    response = await client.get("/projects", params={"projectId": "P_OWN"})
+    assert response.status_code == 200
+    assert projects.searches[-1] == {"projectId": "P_OWN", "orgId": "AUS"}
+    assert [p["projectId"] for p in response.json()["projectList"]] == ["P_OWN", "P_OTHER"]
+
+
+@pytest.mark.asyncio
+async def test_create_project_passes_description_and_reports_rejection(bff):
+    client, projects, _ = bff
+    await _log_in(client)
+    body = {"projectId": "P_NEW", "projectName": "New", "projectDesc": "Lab refresh", "budget": 5}
+    assert (await client.post("/projects", json=body)).status_code == 200
+    assert projects.created[0]["projectDesc"] == "Lab refresh"
+
+    async def rejected(data):
+        return {"success": False, "errorMessage": "Project already exists"}
+
+    projects.create_project = rejected
+    response = await client.post("/projects", json=body)
+    assert response.status_code == 409
+    assert response.json()["error"] == "Project already exists"
+
+    async def rejected_without_reason(data):
+        return {"success": False}
+
+    projects.join_project = rejected_without_reason
+    response = await client.post("/projects/join", json={"projectId": "P_OTHER"})
+    assert response.status_code == 409
+    assert response.json()["error"] == "Request failed"
+
+
+@pytest.mark.asyncio
+async def test_create_project_rejects_invalid_input(bff):
+    client, projects, _ = bff
+    await _log_in(client)
+    for body in (
+        {"projectId": "bad id!", "projectName": "New", "budget": 5},
+        {"projectId": "P_NEW", "projectName": "", "budget": 5},
+        {"projectId": "P_NEW", "projectName": "New", "budget": -1},
+        {"projectId": "P_NEW", "projectName": "New", "budget": 5,
+         "hardwareList": [{"hardwareId": "hw1", "allocation": 0}]},
+        {"projectName": "New", "budget": 5},
+    ):
+        assert (await client.post("/projects", json=body)).status_code == 422
+    assert projects.created == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "error, status, message",
+    [
+        (httpx.ConnectError("down"), 503, "Projects API is unavailable"),
+        (httpx.ReadTimeout("slow"), 504, "Projects API request timed out"),
+        (ValueError("Project is closed"), 409, "Project is closed"),
+        (TypeError("bad"), 502, "Invalid response from Projects API"),
+        (KeyError("projectList"), 502, "Unexpected Projects API response"),
+        (_rpc_error(grpc.StatusCode.NOT_FOUND, "Project not found"), 404, "Project not found"),
+        (_rpc_error(grpc.StatusCode.RESOURCE_EXHAUSTED, ""), 429, "Projects API returned RESOURCE_EXHAUSTED"),
+    ],
+)
+async def test_projects_upstream_failures_reach_every_projects_route(bff, error, status, message):
+    client, projects, _ = bff
+    await _log_in(client)
+    for name in (
+        "create_project", "join_project", "leave_project", "search_projects",
+        "get_unit_price", "get_department_spend",
+    ):
+        setattr(projects, name, _raises(error))
+    responses = [
+        await client.post("/projects", json={"projectId": "P_NEW", "projectName": "New", "budget": 5}),
+        await client.post("/projects/join", json={"projectId": "P_OTHER"}),
+        await client.post("/projects/leave", json={"projectId": "P_OWN"}),
+        await client.get("/projects"),
+        await client.get("/projects/mine"),
+        await client.post("/unit-price", json={"category": "Laptops"}),
+        await client.post("/department-spend", json={"keyword": "laptop"}),
+    ]
+    for response in responses:
+        assert response.status_code == status
+        assert response.json()["error"] == message
+
+
+@pytest.mark.asyncio
+async def test_unknown_upstream_http_status_becomes_bad_gateway(bff):
+    client, projects, _ = bff
+    await _log_in(client)
+    request = httpx.Request("POST", "https://projects.example.test/projects/join_project")
+    projects.join_project = _raises(httpx.HTTPStatusError(
+        "teapot", request=request, response=httpx.Response(418, text="<html>", request=request),
+    ))
+    response = await client.post("/projects/join", json={"projectId": "P_OTHER"})
+    assert response.status_code == 502
+    assert response.json()["error"] == "Projects API returned HTTP 418"
+
+
+@pytest.mark.asyncio
+async def test_hardware_action_on_unknown_project_is_an_upstream_error(bff):
+    client, _, upstream = bff
+    await _log_in(client)
+    response = await client.post("/hardware/check-out", json={
+        "projectId": "P_MISSING", "hardwareId": "hw1", "quantity": 1, "requestId": "req-1",
+    })
+    assert response.status_code == 502
+    assert response.json()["error"] == "Unexpected Projects API response"
+    assert _calls(upstream, "CreateCheckout") == []
+
+
+@pytest.mark.asyncio
+async def test_unit_price_and_department_spend_pass_answers_through(bff):
+    client, _, _ = bff
+    await _log_in(client)
+    price = await client.post("/unit-price", json={"category": "Laptops"})
+    assert price.status_code == 200
+    assert price.json() == {"category": "Laptops", "austin": {"available": True, "stats": {"median": 443.0}}}
+    spend = await client.post("/department-spend", json={"keyword": "laptop"})
+    assert spend.status_code == 200
+    assert spend.json()["departments"] == [{"name": "Public Works", "total": 1200.5}]
+
+    assert (await client.post("/unit-price", json={"category": ""})).status_code == 422
+    assert (await client.post("/department-spend", json={"keyword": "ab"})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_unit_price_and_department_spend_require_login(bff):
+    client, _, _ = bff
+    assert (await client.post("/unit-price", json={"category": "Laptops"})).status_code == 401
+    assert (await client.post("/department-spend", json={"keyword": "laptop"})).status_code == 401
+    assert (await client.post("/projects/leave", json={"projectId": "P_OWN"})).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_my_hardware_reports_hardware_outage(bff):
+    client, _, upstream = bff
+    await _log_in(client)
+    upstream.state.fail_next["ListCheckouts"] = (grpc.StatusCode.RESOURCE_EXHAUSTED, "slow down")
+    response = await client.get("/dashboard/my-hardware")
+    assert response.status_code == 429
+    assert response.json()["error"] == "slow down"
+
+
+@pytest.mark.asyncio
+async def test_two_factor_setup_reports_users_service_rejection(team_bff):
+    client, users = team_bff
+    await client.post(
+        "/auth/signup", json={"username": "maria", "password": "correct-horse", "agencyCode": "AUS"}
+    )
+    await client.post("/auth/login", json={"username": "maria", "password": "correct-horse"})
+    users.users.clear()
+    response = await client.post("/auth/2fa/setup")
+    assert response.status_code == 401
+    assert response.json()["error"] == "Missing or invalid authorization token."
+
+
+@pytest.mark.asyncio
+async def test_project_ids_can_skip_the_org_prefix(bff, monkeypatch):
+    client, _, upstream = bff
+    await _log_in(client)
+    monkeypatch.setattr(http_api.settings, "hardware_project_id_org_prefix", False)
+    assert (await client.get("/projects/P_OWN")).status_code == 200
+    assert _calls(upstream, "ListAllocations")[-1].project_id == "P_OWN"
