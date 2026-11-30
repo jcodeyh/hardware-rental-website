@@ -1,0 +1,109 @@
+location: westus
+name: hardware-rental
+type: Microsoft.App/containerApps
+identity:
+  type: SystemAssigned
+properties:
+  environmentId: /subscriptions/${AZURE_SUBSCRIPTION_ID}/resourceGroups/Data_Management/providers/Microsoft.App/managedEnvironments/hardware-rental-env
+  workloadProfileName: Consumption
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: Auto
+      allowInsecure: false
+      traffic:
+        - latestRevision: true
+          weight: 100
+    registries:
+      - server: ghcr.io
+        username: jcodeyh
+        passwordSecretRef: ghcrio-jcodeyh
+    secrets:
+      - name: session-secret
+        value: ${SESSION_SECRET}
+      - name: hardware-api-key
+        value: ${HARDWARE_TEAM_CODE}
+      - name: ghcrio-jcodeyh
+        value: ${GHCR_TOKEN}
+  template:
+    scale:
+      minReplicas: 0
+      maxReplicas: 1
+      cooldownPeriod: 300
+      pollingInterval: 30
+      rules:
+        - name: http-scaler
+          http:
+            metadata:
+              concurrentRequests: "10"
+    containers:
+      - name: gateway
+        image: ghcr.io/jcodeyh/hardware-rental-website/gateway:${IMAGE_TAG}
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: CLIENT_UPSTREAM
+            value: http://127.0.0.1:3000
+          - name: SERVER_UPSTREAM
+            value: http://127.0.0.1:8002
+          - name: DATA_UPSTREAM
+            value: http://127.0.0.1:8000
+      - name: client
+        image: ghcr.io/jcodeyh/hardware-rental-website/client:${IMAGE_TAG}
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+      - name: dataservice
+        image: ghcr.io/jcodeyh/hardware-rental-website/dataservice:${IMAGE_TAG}
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+      - name: bff
+        image: ghcr.io/jcodeyh/hardware-rental-website/bff:${IMAGE_TAG}
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: SESSION_SECRET
+            secretRef: session-secret
+          - name: SESSION_COOKIE_SECURE
+            value: "true"
+          - name: USERS_GRPC_TARGET
+            value: apad-users-grpc.bluedesert-b9b6bdd4.westus.azurecontainerapps.io:443
+          - name: USERS_GRPC_TLS
+            value: "true"
+          - name: USERS_TIMEOUT
+            value: "60"
+          - name: VENDORS_GRPC_TARGET
+            value: apad-vendors-grpc.bluedesert-b9b6bdd4.westus.azurecontainerapps.io:443
+          - name: VENDORS_GRPC_TLS
+            value: "true"
+          - name: VENDORS_TIMEOUT
+            value: "60"
+          - name: HARDWARE_GRPC_TARGET
+            value: hardware-grpc-app.gentlesky-389dfbfe.westus.azurecontainerapps.io:443
+          - name: HARDWARE_GRPC_TLS
+            value: "true"
+          - name: HARDWARE_TEAM
+            value: front-end
+          - name: HARDWARE_TEAM_CODE
+            secretRef: hardware-api-key
+          - name: HARDWARE_TIMEOUT
+            value: "15"
+          - name: HARDWARE_PROJECT_ID_ORG_PREFIX
+            value: "true"
+          - name: PROJECTS_GRPC_TARGET
+            value: projects-grpc-vf.canadacentral.azurecontainer.io:50051
+          - name: PROJECTS_GRPC_TLS
+            value: "false"
+          - name: PROJECTS_GRPC_TIMEOUT
+            value: "60"
+          - name: PROJECTS_API_BASE_URL
+            value: https://projects-api.jollypond-07d76cbc.northcentralus.azurecontainerapps.io
+          - name: PROJECTS_API_TIMEOUT
+            value: "15"
+          - name: PROJECTS_HARDWARE_FIELD
+            value: allocation
