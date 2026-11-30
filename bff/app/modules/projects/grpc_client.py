@@ -52,8 +52,14 @@ class ProjectsGrpcClient:
     async def _call(self, method, request):
         return await method(request, timeout=self.timeout)
 
+    async def _operation(self, method, request) -> dict:
+        result = await self._call(method, request)
+        if not result.success and result.error_message:
+            return {"success": False, "errorMessage": result.error_message}
+        return {"success": True}
+
     async def create_project(self, data: dict) -> dict:
-        await self._call(self.stub.CreateProject, pb.CreateProjectRequest(
+        return await self._operation(self.stub.CreateProject, pb.CreateProjectRequest(
             org_id=data["orgId"],
             project_id=data["projectId"],
             project_name=data["projectName"],
@@ -65,15 +71,13 @@ class ProjectsGrpcClient:
                 for item in data.get("hardwareList", [])
             ],
         ))
-        return {"success": True}
 
     async def _membership(self, method, data: dict) -> dict:
-        await self._call(method, pb.MembershipRequest(
+        return await self._operation(method, pb.MembershipRequest(
             org_id=data["orgId"],
             project_id=data["projectId"],
             user_id=data["userId"],
         ))
-        return {"success": True}
 
     async def join_project(self, data: dict) -> dict:
         return await self._membership(self.stub.JoinProject, data)
