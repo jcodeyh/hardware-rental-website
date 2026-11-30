@@ -249,13 +249,19 @@ Each service has its own test job and its own image, so a change to one service 
 
 ## 10. Observability
 
+All of this is in the Azure portal, with no extra resources to pay for.
+
 | Signal | Where |
 |---|---|
-| Logs | Every container logs to stdout. `./infra/deploy.sh logs bff` (or `gateway`, `client`, `dataservice`) streams them from Container Apps. |
+| Consolidated dashboard | Environment `hardware-rental-env` → Monitoring → **Dashboards with Grafana** → "Container App View". One page with the revision, replica limits, CPU and memory for `hardware-rental`, over a chosen time range. |
+| Metrics | Container App `hardware-rental` → **Overview** shows CPU, memory, response time and network charts. Environment `hardware-rental-env` → Monitoring → **Metrics** builds custom charts. |
+| Logs | Every container logs to stdout. Container App `hardware-rental` → Monitoring → **Log stream**, or `./infra/deploy.sh logs bff` (also `gateway`, `client`, `dataservice`). |
 | Health | `/healthz` on the gateway, `/api/app/healthz` on the BFF, `/healthz` on the dataservice. The deploy job checks them after each release. |
-| Revisions and replicas | `./infra/deploy.sh status`, or the Container App's Revisions page in the Azure portal |
-| Metrics | Requests, replicas, CPU and memory on the Container App's Metrics page in the Azure portal |
-| Data freshness | Data Factory run history; `gov.source_state` records the last load per source |
+| Revisions and replicas | `./infra/deploy.sh status`, or the Container App's Revisions page |
+| Deploys | GitHub Actions run history: tests, image builds, deploy and smoke test per commit |
+| Data freshness | Data Factory `adf-haas-govdata` → Monitor; `gov.source_state` records the last load per source |
+
+Limit: logs are a live stream, not stored or searchable. Stored logs need a Log Analytics workspace attached to the environment, which requires the `Microsoft.OperationalInsights` provider to be registered on the subscription. There is no distributed tracing.
 
 ## 11. Deployment instructions
 
