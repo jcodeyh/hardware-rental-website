@@ -24,6 +24,10 @@ service UsersService {
   rpc ListWatchlist(AccessTokenRequest) returns (ListWatchlistResponse);
   rpc AddToWatchlist(WatchlistVendorRequest) returns (AddToWatchlistResponse);
   rpc RemoveFromWatchlist(WatchlistVendorRequest) returns (RemoveFromWatchlistResponse);
+
+  // Service-to-service lookup for other teams' backends (not for frontends).
+  // Requires metadata: x-service-name (e.g. "projects") and x-api-key.
+  rpc GetUsername(GetUsernameRequest) returns (GetUsernameResponse);
 }
 
 message ValidateAccessTokenRequest {
@@ -108,3 +112,11 @@ message AddToWatchlistResponse {
   bool created = 2;                // false when it was already saved
 }
 message RemoveFromWatchlistResponse {}
+
+message GetUsernameRequest {
+  string user_id = 1;              // same id as ValidateAccessToken returns, e.g. "42"
+}
+message GetUsernameResponse {
+  string user_id = 1;
+  string username = 2;
+}
