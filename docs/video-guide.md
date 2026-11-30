@@ -93,7 +93,8 @@ If a step is slow, say why: the other team's service is waking from scale to zer
 | Cloud database | Azure portal, SQL database `govdata` | Serverless, no password: the app's managed identity gets a token |
 | Data pipeline | Azure portal, Data Factory `adf-haas-govdata`, Monitor page | Loads procurement data every Monday |
 | Pipeline | GitHub Actions, the latest run on `main` | Four test jobs, four image builds, deploy, wait for the revision, smoke test |
-| Logs | `./infra/deploy.sh logs bff` or `logs gateway` | Each container logs to stdout; show a request you just made |
+| Monitoring dashboard | Azure portal, environment `hardware-rental-env`, Monitoring, Dashboards with Grafana, "Container App View" | One page: revision, replica limits, CPU and memory over time. Make a few requests first so the charts move. |
+| Logs | Container App `hardware-rental`, Log stream; or `./infra/deploy.sh logs bff` | Each container logs to stdout; show a request you just made. Logs are a live stream, not stored. |
 | Local development | `docker-compose.yml` | The same four containers on a laptop |
 
 ### 5. Error-handling scenario (2 minutes)
@@ -153,7 +154,7 @@ What got harder:
 - [ ] Site warmed up; demo account works, including the 2FA code if enabled
 - [ ] A project exists with hardware allocated, so check-out works first time
 - [ ] A fresh project id chosen for the create step
-- [ ] Azure portal tabs open: Container App, SQL database, Data Factory
+- [ ] Azure portal tabs open: Container App, Grafana dashboard, SQL database, Data Factory
 - [ ] GitHub Actions tab open on a green run of `main`
 - [ ] Terminal ready with `az login` done, for `./infra/deploy.sh status` and `logs`
 - [ ] Diagrams from `docs/architecture.md` rendered (GitHub renders them) or exported into the slides
