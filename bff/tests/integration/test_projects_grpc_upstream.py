@@ -201,3 +201,33 @@ async def test_unit_price_returns_upstream_fields(bff):
     assert result["austin"]["available"] is True
     assert result["austin"]["stats"]["median"] == 443
     assert result["dallas"]["available"] is False
+
+
+@pytest.mark.asyncio
+async def test_budget_context_reaches_upstream_with_org_budget_and_items(bff):
+    _, stub = bff
+
+    result = await stub.GetBudgetContext(pb.BudgetContextRequest(
+        org_id="AUS",
+        budget=2500,
+        items=[
+            pb.BudgetItem(description="Laptops", quantity=2),
+            pb.BudgetItem(description="Monitors", quantity=3),
+        ],
+    ))
+
+    assert result["orgId"] == "AUS"
+    assert result["budget"] == 2500
+    assert result["unpricedItems"] == 2
+
+
+@pytest.mark.asyncio
+async def test_search_sends_only_the_filters_that_were_set(bff):
+    fake, stub = bff
+    await _create(stub)
+
+    await stub.SearchProjects(pb.SearchProjectsRequest(project_id="P001"))
+
+    assert fake.search_requests[-1].project_id == "P001"
+    assert not fake.search_requests[-1].HasField("org_id")
+    assert not fake.search_requests[-1].HasField("user_id")
