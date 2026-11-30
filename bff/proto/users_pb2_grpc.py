@@ -89,6 +89,11 @@ class UsersServiceStub:
                 request_serializer=proto_dot_users__pb2.WatchlistVendorRequest.SerializeToString,
                 response_deserializer=proto_dot_users__pb2.RemoveFromWatchlistResponse.FromString,
                 _registered_method=True)
+        self.GetUsername = channel.unary_unary(
+                '/users.v1.UsersService/GetUsername',
+                request_serializer=proto_dot_users__pb2.GetUsernameRequest.SerializeToString,
+                response_deserializer=proto_dot_users__pb2.GetUsernameResponse.FromString,
+                _registered_method=True)
 
 
 class UsersServiceServicer:
@@ -162,6 +167,14 @@ class UsersServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetUsername(self, request, context):
+        """Service-to-service lookup for other teams' backends (not for frontends).
+        Requires metadata: x-service-name (e.g. "projects") and x-api-key.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_UsersServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -214,6 +227,11 @@ def add_UsersServiceServicer_to_server(servicer, server):
                     servicer.RemoveFromWatchlist,
                     request_deserializer=proto_dot_users__pb2.WatchlistVendorRequest.FromString,
                     response_serializer=proto_dot_users__pb2.RemoveFromWatchlistResponse.SerializeToString,
+            ),
+            'GetUsername': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetUsername,
+                    request_deserializer=proto_dot_users__pb2.GetUsernameRequest.FromString,
+                    response_serializer=proto_dot_users__pb2.GetUsernameResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -491,6 +509,33 @@ class UsersService:
             '/users.v1.UsersService/RemoveFromWatchlist',
             proto_dot_users__pb2.WatchlistVendorRequest.SerializeToString,
             proto_dot_users__pb2.RemoveFromWatchlistResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetUsername(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/users.v1.UsersService/GetUsername',
+            proto_dot_users__pb2.GetUsernameRequest.SerializeToString,
+            proto_dot_users__pb2.GetUsernameResponse.FromString,
             options,
             channel_credentials,
             insecure,

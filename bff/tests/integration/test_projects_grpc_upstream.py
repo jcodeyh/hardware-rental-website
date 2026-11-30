@@ -14,8 +14,11 @@ class FakeProjectsUpstream(upb_grpc.ProjectsServiceServicer):
     def __init__(self):
         self.projects = {}
         self.search_requests = []
+        self.refusal = ""
 
     async def CreateProject(self, request, context):
+        if self.refusal:
+            return upb.CreateProjectResponse(success=False, error_message=self.refusal)
         key = (request.org_id, request.project_id)
         if key in self.projects:
             await context.abort(grpc.StatusCode.ALREADY_EXISTS, "Project already exists")
@@ -30,25 +33,29 @@ class FakeProjectsUpstream(upb_grpc.ProjectsServiceServicer):
             joined_users=[request.creator_id],
         )
         self.projects[key] = project
-        return upb.CreateProjectResponse()
+        return upb.CreateProjectResponse(success=True)
 
     async def JoinProject(self, request, context):
+        if self.refusal:
+            return upb.MembershipResponse(success=False, error_message=self.refusal)
         project = self.projects.get((request.org_id, request.project_id))
         if project is None:
             await context.abort(grpc.StatusCode.NOT_FOUND, "Project not found")
         if request.user_id in project.joined_users:
             await context.abort(grpc.StatusCode.ALREADY_EXISTS, "User already joined")
         project.joined_users.append(request.user_id)
-        return upb.MembershipResponse()
+        return upb.MembershipResponse(success=True)
 
     async def LeaveProject(self, request, context):
+        if self.refusal:
+            return upb.MembershipResponse(success=False, error_message=self.refusal)
         project = self.projects.get((request.org_id, request.project_id))
         if project is None:
             await context.abort(grpc.StatusCode.NOT_FOUND, "Project not found")
         if request.user_id not in project.joined_users:
             await context.abort(grpc.StatusCode.FAILED_PRECONDITION, "User is not a member")
         project.joined_users.remove(request.user_id)
-        return upb.MembershipResponse()
+        return upb.MembershipResponse(success=True)
 
     async def SearchProjects(self, request, context):
         self.search_requests.append(request)
@@ -201,3 +208,64 @@ async def test_unit_price_returns_upstream_fields(bff):
     assert result["austin"]["available"] is True
     assert result["austin"]["stats"]["median"] == 443
     assert result["dallas"]["available"] is False
+
+
+@pytest.mark.asyncio
+async def test_budget_context_reaches_upstream_with_org_budget_and_items(bff):
+    _, stub = bff
+
+    result = await stub.GetBudgetContext(pb.BudgetContextRequest(
+        org_id="AUS",
+        budget=2500,
+        items=[
+            pb.BudgetItem(description="Laptops", quantity=2),
+            pb.BudgetItem(description="Monitors", quantity=3),
+        ],
+    ))
+
+    assert result["orgId"] == "AUS"
+    assert result["budget"] == 2500
+    assert result["unpricedItems"] == 2
+
+
+@pytest.mark.asyncio
+async def test_search_sends_only_the_filters_that_were_set(bff):
+    fake, stub = bff
+    await _create(stub)
+
+    await stub.SearchProjects(pb.SearchProjectsRequest(project_id="P001"))
+
+    assert fake.search_requests[-1].project_id == "P001"
+    assert not fake.search_requests[-1].HasField("org_id")
+    assert not fake.search_requests[-1].HasField("user_id")
+
+
+@pytest.mark.asyncio
+async def test_upstream_refusal_in_the_response_body_is_reported(bff):
+    fake, stub = bff
+    fake.refusal = "Budget exceeds the agency limit"
+    membership = pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
+
+    for result in (
+        await _create(stub),
+        await stub.JoinProject(membership),
+        await stub.LeaveProject(membership),
+    ):
+        assert not result.success
+        assert result.error_message == "Budget exceeds the agency limit"
+
+    assert fake.projects == {}
+
+
+@pytest.mark.asyncio
+async def test_empty_upstream_response_still_counts_as_success(bff, monkeypatch):
+    fake, stub = bff
+
+    async def create(request, context):
+        return upb.CreateProjectResponse()
+
+    monkeypatch.setattr(fake, "CreateProject", create)
+
+    result = await _create(stub)
+
+    assert result.success

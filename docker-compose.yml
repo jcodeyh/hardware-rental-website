@@ -1,19 +1,30 @@
 services:
-  server:
-    build: ./server
+  gateway:
+    build: ./gateway
     ports:
-      - "8000:8000"
-    volumes:
-      - ./server:/app
-    env_file:
-      - .env
+      - "8080:8080"
+    environment:
+      CLIENT_UPSTREAM: http://client:3000
+      SERVER_UPSTREAM: http://bff:8002
+      DATA_UPSTREAM: http://dataservice:8000
+    depends_on:
+      - client
+      - bff
+      - dataservice
 
   client:
     build: ./client
-    ports:
-      - "8080:3000"   # browse localhost:8080; nginx inside listens on 3000
-    volumes:
-      - ./client:/app
-      - /app/node_modules
-    depends_on:
-      - server
+
+  bff:
+    build: ./bff
+    env_file:
+      - ./bff/.env
+
+  dataservice:
+    build: ./dataservice
+    environment:
+      SQL_SERVER: ${SQL_SERVER:-haas-govdata-westus.database.windows.net}
+      SQL_DATABASE: ${SQL_DATABASE:-govdata}
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID:-}
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:-}
+      AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET:-}

@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: "3.12"
       # The tests use a fake repository, so pyodbc never needs the ODBC driver here.
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt pytest-cov
       # F-checks are correctness (unused imports, undefined names) and block the build.
       - run: flake8 . --select=F
-      - run: pytest
+      - run: pytest --cov=. --cov-report=term-missing
 
   bff:
     runs-on: ubuntu-latest
@@ -37,14 +37,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements-dev.txt flake8
+      - run: pip install -r requirements-dev.txt flake8 pytest-cov
       - run: flake8 app tests scripts --select=F
       - name: Generated gRPC code matches the .proto files
         run: |
           python -m grpc_tools.protoc -I . --python_out=. --grpc_python_out=. \
-            proto/projects.proto proto/hardware.proto proto/users.proto proto/vendors.proto proto/upstream/hardware.proto
+            proto/projects.proto proto/hardware.proto proto/users.proto proto/vendors.proto proto/upstream/hardware.proto proto/upstream/projects.proto
           git diff --exit-code -- proto
-      - run: python -m pytest
+      - run: python -m pytest --cov=app --cov-report=term-missing
 
   frontend:
     runs-on: ubuntu-latest
@@ -74,8 +74,6 @@ jobs:
       - run: pip install "pytest>=8,<10"
       - run: python -m pytest tests -q
 
-  # MongoDB and the old Flask server/ are not part of the vertical slice, so
-  # they are neither tested nor built here.
   images:
     needs: [dataservice, bff, frontend, gateway]
     runs-on: ubuntu-latest
