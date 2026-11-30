@@ -73,7 +73,7 @@ const LandingPage = () => {
 
       if (result.error) {
         toast.error('Could not create project: ' + result.error);
-        return;
+        return false;
       }
 
       toast.success(`Project ${newProject.id} created`);
@@ -82,9 +82,11 @@ const LandingPage = () => {
       // Re-fetch user projects from backend after creating
       await fetchProjects();
       setIsAddModalOpen(false);
+      return true;
     } catch (err) {
       console.error(err);
       toast.error('Network error: ' + err.message);
+      return false;
     }
   };
 
