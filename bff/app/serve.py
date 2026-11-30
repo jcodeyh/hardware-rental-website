@@ -18,11 +18,13 @@ async def main():
         raise ValueError("For the HTTP bridge, set GRPC_HOST=127.0.0.1")
     if not settings.session_secret:
         raise ValueError("SESSION_SECRET is required")
+    if not settings.users_grpc_target:
+        raise ValueError("USERS_GRPC_TARGET is required")
+    if not settings.vendors_grpc_target:
+        raise ValueError("VENDORS_GRPC_TARGET is required")
     runtime = await start_grpc_runtime()
     channel = grpc.aio.insecure_channel(f"127.0.0.1:{settings.grpc_port}")
     app.state.grpc_channel = channel
-    if not settings.users_grpc_target:
-        raise ValueError("USERS_GRPC_TARGET is required")
     users = UsersGrpcClient(
         settings.users_grpc_target,
         timeout=settings.users_timeout,
@@ -30,8 +32,6 @@ async def main():
     )
     app.state.users = users
 
-    if not settings.vendors_grpc_target:
-        raise ValueError("VENDORS_GRPC_TARGET is required")
     vendors = VendorsGrpcClient(
         settings.vendors_grpc_target,
         timeout=settings.vendors_timeout,
