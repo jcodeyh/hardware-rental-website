@@ -114,13 +114,22 @@ class AuthService {
     return this.send(URLs.myHardware);
   }
   
-  getHardwareQr(hardwareId) {
+    async getHardwareQr(hardwareId) {
     const path = URLs.getHardwareQr.replace(
       "{hardwareId}",
       encodeURIComponent(hardwareId)
     );
 
-    return this.send(path, "GET", undefined, "blob");
+    const response = await fetch(this.baseUrl + path, {
+      method: "GET",
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Could not load QR code (${response.status}).`);
+    }
+
+    return response.blob();
   }
 }
 
