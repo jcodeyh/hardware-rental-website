@@ -3,12 +3,13 @@ from dataclasses import dataclass, field
 
 import grpc
 
-from proto.upstream import hardware_pb2 as pb
-from proto.upstream import hardware_pb2_grpc as pb_grpc
+from proto import hardware_pb2 as pb
+from proto import hardware_pb2_grpc as pb_grpc
 
 TEAM = "front-end"
 CODE = "fake-team-code"
 MAX_PAGE_SIZE = 2
+PNG = b"\x89PNG\r\n\x1a\nfake"
 
 
 def expected_authorization():
@@ -90,6 +91,29 @@ class FakeHardwareUpstream(pb_grpc.HardwareServiceServicer):
         if hardware is None:
             await context.abort(grpc.StatusCode.NOT_FOUND, "unknown hardware id")
         return hardware
+
+    async def GetHardwareQr(self, request, context):
+        await self._enter("GetHardwareQr", request, context)
+        hardware = self._hardware(request.hardware_id)
+        if hardware is None:
+            await context.abort(grpc.StatusCode.NOT_FOUND, "unknown hardware id")
+        return pb.HardwareQr(
+            hardware=hardware, payload=f"hardware:{hardware.id}",
+            content_type="image/png", png=PNG,
+        )
+
+    async def GetAvailability(self, request, context):
+        await self._enter("GetAvailability", request, context)
+        hardware = self._hardware(request.hardware_id)
+        if hardware is None:
+            await context.abort(grpc.StatusCode.NOT_FOUND, "unknown hardware id")
+        if hardware.available > 0:
+            return pb.AvailabilityResponse(hardware=hardware, availability="available")
+        return pb.AvailabilityResponse(
+            hardware=hardware, availability="unavailable",
+            alternatives=[pb.VendorAlternative(vendor="Acme", commodity="Monitors", unit_price=99.5)],
+            alternative_lookup_status="temporarily_unavailable",
+        )
 
     async def AllocateHardware(self, request, context):
         await self._enter("AllocateHardware", request, context)
@@ -182,10 +206,25 @@ class FakeHardwareUpstream(pb_grpc.HardwareServiceServicer):
         return self._remember(request, checkout)
 
 
+class FakeAuth(pb_grpc.AuthServiceServicer):
+    async def Me(self, request, context):
+        metadata = dict(context.invocation_metadata())
+        if metadata.get("authorization") != "Bearer tok":
+            await context.abort(grpc.StatusCode.UNAUTHENTICATED, "bad token")
+        return pb.MeResponse(sub="s1", name="team-a", roles=["admin"])
+
+
+class FakeOps(pb_grpc.OpsServiceServicer):
+    async def Ready(self, request, context):
+        return pb.ReadyResponse(status="ready")
+
+
 async def start_fake_hardware():
     upstream = FakeHardwareUpstream()
     server = grpc.aio.server()
     pb_grpc.add_HardwareServiceServicer_to_server(upstream, server)
+    pb_grpc.add_AuthServiceServicer_to_server(FakeAuth(), server)
+    pb_grpc.add_OpsServiceServicer_to_server(FakeOps(), server)
     port = server.add_insecure_port("127.0.0.1:0")
     await server.start()
     return upstream, server, f"127.0.0.1:{port}"

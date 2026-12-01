@@ -22,44 +22,67 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
-from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x14proto/projects.proto\x12\x0f\x62\x66\x66.projects.v1\x1a\x1cgoogle/protobuf/struct.proto\"7\n\x0cHardwareItem\x12\x13\n\x0bhardware_id\x18\x01 \x01(\t\x12\x12\n\nallocation\x18\x02 \x01(\x05\"\xc9\x01\n\x07Project\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x14\n\x0cproject_name\x18\x02 \x01(\t\x12\x14\n\x0cproject_desc\x18\x03 \x01(\t\x12\x12\n\ncreator_id\x18\x04 \x01(\t\x12\x0e\n\x06org_id\x18\x05 \x01(\t\x12\x0e\n\x06\x62udget\x18\x06 \x01(\x03\x12\x34\n\rhardware_list\x18\x07 \x03(\x0b\x32\x1d.bff.projects.v1.HardwareItem\x12\x14\n\x0cjoined_users\x18\x08 \x03(\t\"\xd6\x01\n\x14\x43reateProjectRequest\x12\x12\n\ncreator_id\x18\x01 \x01(\t\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12\x14\n\x0cproject_name\x18\x03 \x01(\t\x12\x19\n\x0cproject_desc\x18\x04 \x01(\tH\x00\x88\x01\x01\x12\x0e\n\x06org_id\x18\x05 \x01(\t\x12\x0e\n\x06\x62udget\x18\x06 \x01(\x03\x12\x34\n\rhardware_list\x18\x07 \x03(\x0b\x32\x1d.bff.projects.v1.HardwareItemB\x0f\n\r_project_desc\"O\n\x18ProjectMembershipRequest\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x0e\n\x06org_id\x18\x02 \x01(\t\x12\x0f\n\x07user_id\x18\x03 \x01(\t\"_\n\x15SearchProjectsRequest\x12\x17\n\nproject_id\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x13\n\x06org_id\x18\x02 \x01(\tH\x01\x88\x01\x01\x42\r\n\x0b_project_idB\t\n\x07_org_id\"J\n\x0eProjectSummary\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x14\n\x0cproject_name\x18\x02 \x01(\t\x12\x0e\n\x06org_id\x18\x03 \x01(\t\"O\n\x16SearchProjectsResponse\x12\x35\n\x0cproject_list\x18\x01 \x03(\x0b\x32\x1f.bff.projects.v1.ProjectSummary\"7\n\x11GetProjectRequest\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x0e\n\x06org_id\x18\x02 \x01(\t\"D\n\x12GetProjectResponse\x12.\n\x0cproject_info\x18\x01 \x01(\x0b\x32\x18.bff.projects.v1.Project\";\n\x11OperationResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x15\n\rerror_message\x18\x02 \x01(\t\"3\n\nBudgetItem\x12\x13\n\x0b\x64\x65scription\x18\x01 \x01(\t\x12\x10\n\x08quantity\x18\x02 \x01(\x05\"b\n\x14\x42udgetContextRequest\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x0e\n\x06\x62udget\x18\x02 \x01(\x01\x12*\n\x05items\x18\x03 \x03(\x0b\x32\x1b.bff.projects.v1.BudgetItem\"$\n\x10UnitPriceRequest\x12\x10\n\x08\x63\x61tegory\x18\x01 \x01(\t\")\n\x16\x44\x65partmentSpendRequest\x12\x0f\n\x07keyword\x18\x01 \x01(\t2\xdc\x05\n\x0fProjectsService\x12Z\n\rCreateProject\x12%.bff.projects.v1.CreateProjectRequest\x1a\".bff.projects.v1.OperationResponse\x12\\\n\x0bJoinProject\x12).bff.projects.v1.ProjectMembershipRequest\x1a\".bff.projects.v1.OperationResponse\x12]\n\x0cLeaveProject\x12).bff.projects.v1.ProjectMembershipRequest\x1a\".bff.projects.v1.OperationResponse\x12\x61\n\x0eSearchProjects\x12&.bff.projects.v1.SearchProjectsRequest\x1a\'.bff.projects.v1.SearchProjectsResponse\x12U\n\nGetProject\x12\".bff.projects.v1.GetProjectRequest\x1a#.bff.projects.v1.GetProjectResponse\x12R\n\x10GetBudgetContext\x12%.bff.projects.v1.BudgetContextRequest\x1a\x17.google.protobuf.Struct\x12J\n\x0cGetUnitPrice\x12!.bff.projects.v1.UnitPriceRequest\x1a\x17.google.protobuf.Struct\x12V\n\x12GetDepartmentSpend\x12\'.bff.projects.v1.DepartmentSpendRequest\x1a\x17.google.protobuf.Structb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x14proto/projects.proto\x12\x0bprojects.v1\"7\n\x0cHardwareItem\x12\x13\n\x0bhardware_id\x18\x01 \x01(\t\x12\x12\n\nallocation\x18\x02 \x01(\x05\"\xc5\x01\n\x07Project\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12\x14\n\x0cproject_name\x18\x03 \x01(\t\x12\x14\n\x0cproject_desc\x18\x04 \x01(\t\x12\x12\n\ncreator_id\x18\x05 \x01(\t\x12\x0e\n\x06\x62udget\x18\x06 \x01(\x03\x12\x30\n\rhardware_list\x18\x07 \x03(\x0b\x32\x19.projects.v1.HardwareItem\x12\x14\n\x0cjoined_users\x18\x08 \x03(\t\"\xbc\x01\n\x14\x43reateProjectRequest\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12\x14\n\x0cproject_name\x18\x03 \x01(\t\x12\x14\n\x0cproject_desc\x18\x04 \x01(\t\x12\x12\n\ncreator_id\x18\x05 \x01(\t\x12\x0e\n\x06\x62udget\x18\x06 \x01(\x03\x12\x30\n\rhardware_list\x18\x07 \x03(\x0b\x32\x19.projects.v1.HardwareItem\"?\n\x15\x43reateProjectResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x15\n\rerror_message\x18\x02 \x01(\t\"n\n\x11MembershipRequest\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12\x0f\n\x07user_id\x18\x03 \x01(\t\x12\x16\n\tuser_name\x18\x04 \x01(\tH\x00\x88\x01\x01\x42\x0c\n\n_user_name\"<\n\x12MembershipResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x15\n\rerror_message\x18\x02 \x01(\t\"\x81\x01\n\x15SearchProjectsRequest\x12\x13\n\x06org_id\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x17\n\nproject_id\x18\x02 \x01(\tH\x01\x88\x01\x01\x12\x14\n\x07user_id\x18\x03 \x01(\tH\x02\x88\x01\x01\x42\t\n\x07_org_idB\r\n\x0b_project_idB\n\n\x08_user_id\"`\n\x0eProjectSummary\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x14\n\x0cproject_name\x18\x02 \x01(\t\x12\x0e\n\x06org_id\x18\x03 \x01(\t\x12\x14\n\x0cjoined_users\x18\x04 \x03(\t\"K\n\x16SearchProjectsResponse\x12\x31\n\x0cproject_list\x18\x01 \x03(\x0b\x32\x1b.projects.v1.ProjectSummary\"K\n\x14\x44\x65leteProjectRequest\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12\x0f\n\x07user_id\x18\x03 \x01(\t\"?\n\x15\x44\x65leteProjectResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x15\n\rerror_message\x18\x02 \x01(\t\"7\n\x11GetProjectRequest\x12\x12\n\nproject_id\x18\x01 \x01(\t\x12\x0e\n\x06org_id\x18\x02 \x01(\t\"@\n\x12GetProjectResponse\x12*\n\x0cproject_info\x18\x01 \x01(\x0b\x32\x14.projects.v1.Project\"J\n\nPriceStats\x12\x0e\n\x06median\x18\x01 \x01(\x01\x12\x0b\n\x03low\x18\x02 \x01(\x01\x12\x0c\n\x04high\x18\x03 \x01(\x01\x12\x11\n\tpurchases\x18\x04 \x01(\x05\"L\n\x0fSourceUnitPrice\x12\x11\n\tavailable\x18\x01 \x01(\x08\x12&\n\x05stats\x18\x02 \x01(\x0b\x32\x17.projects.v1.PriceStats\"\'\n\x13GetUnitPriceRequest\x12\x10\n\x08\x63\x61tegory\x18\x01 \x01(\t\"\xc5\x01\n\x14GetUnitPriceResponse\x12\x10\n\x08\x63\x61tegory\x18\x01 \x01(\t\x12,\n\x06\x61ustin\x18\x02 \x01(\x0b\x32\x1c.projects.v1.SourceUnitPrice\x12,\n\x06\x64\x61llas\x18\x03 \x01(\x0b\x32\x1c.projects.v1.SourceUnitPrice\x12+\n\x05texas\x18\x04 \x01(\x0b\x32\x1c.projects.v1.SourceUnitPrice\x12\x12\n\ndata_as_of\x18\x05 \x01(\t\",\n\x19GetDepartmentSpendRequest\x12\x0f\n\x07keyword\x18\x01 \x01(\t\"{\n\nSpendStats\x12\x16\n\x0etypical_yearly\x18\x01 \x01(\x01\x12\x0b\n\x03low\x18\x02 \x01(\x01\x12\x0c\n\x04high\x18\x03 \x01(\x01\x12\x13\n\x0b\x64\x65partments\x18\x04 \x01(\x05\x12\r\n\x05years\x18\x05 \x03(\x05\x12\x16\n\x0ematched_labels\x18\x06 \x03(\t\"H\n\x0bSourceSpend\x12\x11\n\tavailable\x18\x01 \x01(\x08\x12&\n\x05stats\x18\x02 \x01(\x0b\x32\x17.projects.v1.SpendStats\"\xaa\x01\n\x1aGetDepartmentSpendResponse\x12\x0f\n\x07keyword\x18\x01 \x01(\t\x12(\n\x06\x61ustin\x18\x02 \x01(\x0b\x32\x18.projects.v1.SourceSpend\x12(\n\x06\x64\x61llas\x18\x03 \x01(\x0b\x32\x18.projects.v1.SourceSpend\x12\'\n\x05texas\x18\x04 \x01(\x0b\x32\x18.projects.v1.SourceSpend\"3\n\nBudgetItem\x12\x13\n\x0b\x64\x65scription\x18\x01 \x01(\t\x12\x10\n\x08quantity\x18\x02 \x01(\x05\"a\n\x17GetBudgetContextRequest\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x0e\n\x06\x62udget\x18\x02 \x01(\x01\x12&\n\x05items\x18\x03 \x03(\x0b\x32\x17.projects.v1.BudgetItem\"7\n\tCostRange\x12\x0b\n\x03low\x18\x01 \x01(\x01\x12\x0f\n\x07typical\x18\x02 \x01(\x01\x12\x0c\n\x04high\x18\x03 \x01(\x01\"\xd0\x01\n\x0cItemEstimate\x12\x13\n\x0b\x64\x65scription\x18\x01 \x01(\t\x12\x10\n\x08quantity\x18\x02 \x01(\x05\x12\x0e\n\x06priced\x18\x03 \x01(\x08\x12\x18\n\x10matched_category\x18\x04 \x01(\t\x12\x12\n\nconfidence\x18\x05 \x01(\x01\x12+\n\nunit_price\x18\x06 \x01(\x0b\x32\x17.projects.v1.PriceStats\x12.\n\x0e\x65stimated_cost\x18\x07 \x01(\x0b\x32\x16.projects.v1.CostRange\"\xda\x01\n\x18GetBudgetContextResponse\x12\x0e\n\x06org_id\x18\x01 \x01(\t\x12\x0e\n\x06\x62udget\x18\x02 \x01(\x01\x12(\n\x05items\x18\x03 \x03(\x0b\x32\x19.projects.v1.ItemEstimate\x12.\n\x0etotal_estimate\x18\x04 \x01(\x0b\x32\x16.projects.v1.CostRange\x12\x16\n\x0eunpriced_items\x18\x05 \x01(\x05\x12\x1a\n\rwithin_budget\x18\x06 \x01(\x08H\x00\x88\x01\x01\x42\x10\n\x0e_within_budget2\xa9\x06\n\x0fProjectsService\x12V\n\rCreateProject\x12!.projects.v1.CreateProjectRequest\x1a\".projects.v1.CreateProjectResponse\x12N\n\x0bJoinProject\x12\x1e.projects.v1.MembershipRequest\x1a\x1f.projects.v1.MembershipResponse\x12O\n\x0cLeaveProject\x12\x1e.projects.v1.MembershipRequest\x1a\x1f.projects.v1.MembershipResponse\x12Y\n\x0eSearchProjects\x12\".projects.v1.SearchProjectsRequest\x1a#.projects.v1.SearchProjectsResponse\x12M\n\nGetProject\x12\x1e.projects.v1.GetProjectRequest\x1a\x1f.projects.v1.GetProjectResponse\x12V\n\rDeleteProject\x12!.projects.v1.DeleteProjectRequest\x1a\".projects.v1.DeleteProjectResponse\x12S\n\x0cGetUnitPrice\x12 .projects.v1.GetUnitPriceRequest\x1a!.projects.v1.GetUnitPriceResponse\x12\x65\n\x12GetDepartmentSpend\x12&.projects.v1.GetDepartmentSpendRequest\x1a\'.projects.v1.GetDepartmentSpendResponse\x12_\n\x10GetBudgetContext\x12$.projects.v1.GetBudgetContextRequest\x1a%.projects.v1.GetBudgetContextResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'proto.projects_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_HARDWAREITEM']._serialized_start=71
-  _globals['_HARDWAREITEM']._serialized_end=126
-  _globals['_PROJECT']._serialized_start=129
-  _globals['_PROJECT']._serialized_end=330
-  _globals['_CREATEPROJECTREQUEST']._serialized_start=333
-  _globals['_CREATEPROJECTREQUEST']._serialized_end=547
-  _globals['_PROJECTMEMBERSHIPREQUEST']._serialized_start=549
-  _globals['_PROJECTMEMBERSHIPREQUEST']._serialized_end=628
-  _globals['_SEARCHPROJECTSREQUEST']._serialized_start=630
-  _globals['_SEARCHPROJECTSREQUEST']._serialized_end=725
-  _globals['_PROJECTSUMMARY']._serialized_start=727
-  _globals['_PROJECTSUMMARY']._serialized_end=801
-  _globals['_SEARCHPROJECTSRESPONSE']._serialized_start=803
-  _globals['_SEARCHPROJECTSRESPONSE']._serialized_end=882
-  _globals['_GETPROJECTREQUEST']._serialized_start=884
-  _globals['_GETPROJECTREQUEST']._serialized_end=939
-  _globals['_GETPROJECTRESPONSE']._serialized_start=941
-  _globals['_GETPROJECTRESPONSE']._serialized_end=1009
-  _globals['_OPERATIONRESPONSE']._serialized_start=1011
-  _globals['_OPERATIONRESPONSE']._serialized_end=1070
-  _globals['_BUDGETITEM']._serialized_start=1072
-  _globals['_BUDGETITEM']._serialized_end=1123
-  _globals['_BUDGETCONTEXTREQUEST']._serialized_start=1125
-  _globals['_BUDGETCONTEXTREQUEST']._serialized_end=1223
-  _globals['_UNITPRICEREQUEST']._serialized_start=1225
-  _globals['_UNITPRICEREQUEST']._serialized_end=1261
-  _globals['_DEPARTMENTSPENDREQUEST']._serialized_start=1263
-  _globals['_DEPARTMENTSPENDREQUEST']._serialized_end=1304
-  _globals['_PROJECTSSERVICE']._serialized_start=1307
-  _globals['_PROJECTSSERVICE']._serialized_end=2039
+  _globals['_HARDWAREITEM']._serialized_start=37
+  _globals['_HARDWAREITEM']._serialized_end=92
+  _globals['_PROJECT']._serialized_start=95
+  _globals['_PROJECT']._serialized_end=292
+  _globals['_CREATEPROJECTREQUEST']._serialized_start=295
+  _globals['_CREATEPROJECTREQUEST']._serialized_end=483
+  _globals['_CREATEPROJECTRESPONSE']._serialized_start=485
+  _globals['_CREATEPROJECTRESPONSE']._serialized_end=548
+  _globals['_MEMBERSHIPREQUEST']._serialized_start=550
+  _globals['_MEMBERSHIPREQUEST']._serialized_end=660
+  _globals['_MEMBERSHIPRESPONSE']._serialized_start=662
+  _globals['_MEMBERSHIPRESPONSE']._serialized_end=722
+  _globals['_SEARCHPROJECTSREQUEST']._serialized_start=725
+  _globals['_SEARCHPROJECTSREQUEST']._serialized_end=854
+  _globals['_PROJECTSUMMARY']._serialized_start=856
+  _globals['_PROJECTSUMMARY']._serialized_end=952
+  _globals['_SEARCHPROJECTSRESPONSE']._serialized_start=954
+  _globals['_SEARCHPROJECTSRESPONSE']._serialized_end=1029
+  _globals['_DELETEPROJECTREQUEST']._serialized_start=1031
+  _globals['_DELETEPROJECTREQUEST']._serialized_end=1106
+  _globals['_DELETEPROJECTRESPONSE']._serialized_start=1108
+  _globals['_DELETEPROJECTRESPONSE']._serialized_end=1171
+  _globals['_GETPROJECTREQUEST']._serialized_start=1173
+  _globals['_GETPROJECTREQUEST']._serialized_end=1228
+  _globals['_GETPROJECTRESPONSE']._serialized_start=1230
+  _globals['_GETPROJECTRESPONSE']._serialized_end=1294
+  _globals['_PRICESTATS']._serialized_start=1296
+  _globals['_PRICESTATS']._serialized_end=1370
+  _globals['_SOURCEUNITPRICE']._serialized_start=1372
+  _globals['_SOURCEUNITPRICE']._serialized_end=1448
+  _globals['_GETUNITPRICEREQUEST']._serialized_start=1450
+  _globals['_GETUNITPRICEREQUEST']._serialized_end=1489
+  _globals['_GETUNITPRICERESPONSE']._serialized_start=1492
+  _globals['_GETUNITPRICERESPONSE']._serialized_end=1689
+  _globals['_GETDEPARTMENTSPENDREQUEST']._serialized_start=1691
+  _globals['_GETDEPARTMENTSPENDREQUEST']._serialized_end=1735
+  _globals['_SPENDSTATS']._serialized_start=1737
+  _globals['_SPENDSTATS']._serialized_end=1860
+  _globals['_SOURCESPEND']._serialized_start=1862
+  _globals['_SOURCESPEND']._serialized_end=1934
+  _globals['_GETDEPARTMENTSPENDRESPONSE']._serialized_start=1937
+  _globals['_GETDEPARTMENTSPENDRESPONSE']._serialized_end=2107
+  _globals['_BUDGETITEM']._serialized_start=2109
+  _globals['_BUDGETITEM']._serialized_end=2160
+  _globals['_GETBUDGETCONTEXTREQUEST']._serialized_start=2162
+  _globals['_GETBUDGETCONTEXTREQUEST']._serialized_end=2259
+  _globals['_COSTRANGE']._serialized_start=2261
+  _globals['_COSTRANGE']._serialized_end=2316
+  _globals['_ITEMESTIMATE']._serialized_start=2319
+  _globals['_ITEMESTIMATE']._serialized_end=2527
+  _globals['_GETBUDGETCONTEXTRESPONSE']._serialized_start=2530
+  _globals['_GETBUDGETCONTEXTRESPONSE']._serialized_end=2748
+  _globals['_PROJECTSSERVICE']._serialized_start=2751
+  _globals['_PROJECTSSERVICE']._serialized_end=3560
 # @@protoc_insertion_point(module_scope)

@@ -39,7 +39,7 @@ async def service():
 
 def _create(**changes):
     fields = {
-        "creator_id": "u_alice", "project_id": "P001", "project_name": "Office",
+        "creator_id": "u_alice", "project_id": "P001", "project_name": "Office", "project_desc": "Lab",
         "org_id": "AUS", "budget": 10,
     }
     fields.update(changes)
@@ -50,24 +50,26 @@ INVALID_REQUESTS = [
     ("CreateProject", _create(creator_id=" ")),
     ("CreateProject", _create(project_id="")),
     ("CreateProject", _create(project_name="")),
+    ("CreateProject", _create(project_desc="  ")),
+    ("DeleteProject", pb.DeleteProjectRequest(org_id="AUS", project_id="P001")),
     ("CreateProject", _create(org_id="")),
     ("CreateProject", _create(budget=-1)),
     ("CreateProject", _create(hardware_list=[pb.HardwareItem(hardware_id="hw1", allocation=0)])),
     ("CreateProject", _create(hardware_list=[pb.HardwareItem(hardware_id=" ", allocation=1)])),
-    ("JoinProject", pb.ProjectMembershipRequest(project_id="P001", org_id="AUS")),
-    ("LeaveProject", pb.ProjectMembershipRequest(org_id="AUS", user_id="u_bob")),
+    ("JoinProject", pb.MembershipRequest(project_id="P001", org_id="AUS")),
+    ("LeaveProject", pb.MembershipRequest(org_id="AUS", user_id="u_bob")),
     ("GetProject", pb.GetProjectRequest(project_id="P001")),
     ("GetProject", pb.GetProjectRequest(org_id="AUS")),
-    ("GetUnitPrice", pb.UnitPriceRequest(category="  ")),
-    ("GetDepartmentSpend", pb.DepartmentSpendRequest(keyword="ab")),
-    ("GetBudgetContext", pb.BudgetContextRequest(org_id="AUS", budget=1)),
-    ("GetBudgetContext", pb.BudgetContextRequest(
+    ("GetUnitPrice", pb.GetUnitPriceRequest(category="  ")),
+    ("GetDepartmentSpend", pb.GetDepartmentSpendRequest(keyword="ab")),
+    ("GetBudgetContext", pb.GetBudgetContextRequest(org_id="AUS", budget=1)),
+    ("GetBudgetContext", pb.GetBudgetContextRequest(
         budget=1, items=[pb.BudgetItem(description="x", quantity=1)],
     )),
-    ("GetBudgetContext", pb.BudgetContextRequest(
+    ("GetBudgetContext", pb.GetBudgetContextRequest(
         org_id="AUS", budget=-1, items=[pb.BudgetItem(description="x", quantity=1)],
     )),
-    ("GetBudgetContext", pb.BudgetContextRequest(
+    ("GetBudgetContext", pb.GetBudgetContextRequest(
         org_id="AUS", budget=1, items=[pb.BudgetItem(description="x", quantity=0)],
     )),
 ]
@@ -91,15 +93,15 @@ async def test_valid_requests_are_forwarded(service):
     projects, stub = service
 
     created = await stub.CreateProject(_create())
-    price = await stub.GetUnitPrice(pb.UnitPriceRequest(category="Laptops"))
-    spend = await stub.GetDepartmentSpend(pb.DepartmentSpendRequest(keyword="laptop"))
+    price = await stub.GetUnitPrice(pb.GetUnitPriceRequest(category="Laptops"))
+    spend = await stub.GetDepartmentSpend(pb.GetDepartmentSpendRequest(keyword="laptop"))
     left = await stub.LeaveProject(
-        pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
+        pb.MembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
     )
 
     assert created.success
-    assert price["answer"] == "get_unit_price"
-    assert spend["answer"] == "get_department_spend"
+    assert price.austin.available is False
+    assert not spend.keyword
     assert left.success
     assert left.error_message == ""
     assert projects.calls == [

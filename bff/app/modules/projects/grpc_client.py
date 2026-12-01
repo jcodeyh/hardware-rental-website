@@ -1,8 +1,8 @@
 import grpc
 from google.protobuf import json_format
 
-from proto.upstream import projects_pb2 as pb
-from proto.upstream import projects_pb2_grpc as pb_grpc
+from proto import projects_pb2 as pb
+from proto import projects_pb2_grpc as pb_grpc
 
 
 def _summary_json(item):
@@ -73,17 +73,27 @@ class ProjectsGrpcClient:
         ))
 
     async def _membership(self, method, data: dict) -> dict:
-        return await self._operation(method, pb.MembershipRequest(
+        request = pb.MembershipRequest(
             org_id=data["orgId"],
             project_id=data["projectId"],
             user_id=data["userId"],
-        ))
+        )
+        if data.get("userName"):
+            request.user_name = data["userName"]
+        return await self._operation(method, request)
 
     async def join_project(self, data: dict) -> dict:
         return await self._membership(self.stub.JoinProject, data)
 
     async def leave_project(self, data: dict) -> dict:
         return await self._membership(self.stub.LeaveProject, data)
+
+    async def delete_project(self, data: dict) -> dict:
+        return await self._operation(self.stub.DeleteProject, pb.DeleteProjectRequest(
+            org_id=data["orgId"],
+            project_id=data["projectId"],
+            user_id=data["userId"],
+        ))
 
     async def search_projects(self, filters: dict) -> dict:
         request = pb.SearchProjectsRequest()

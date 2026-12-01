@@ -26,7 +26,11 @@ if _version_not_supported:
 
 
 class HardwareServiceStub:
-    """Missing associated documentation comment in .proto file."""
+    """---------------------------------------------------------------------------------------------
+    Services
+    ---------------------------------------------------------------------------------------------
+
+    """
 
     def __init__(self, channel):
         """Constructor.
@@ -34,40 +38,101 @@ class HardwareServiceStub:
         Args:
             channel: A grpc.Channel.
         """
+        self.CreateHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/CreateHardware',
+                request_serializer=proto_dot_hardware__pb2.CreateHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
+                _registered_method=True)
         self.ListHardware = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/ListHardware',
+                '/hardware.v1.HardwareService/ListHardware',
                 request_serializer=proto_dot_hardware__pb2.ListHardwareRequest.SerializeToString,
                 response_deserializer=proto_dot_hardware__pb2.ListHardwareResponse.FromString,
                 _registered_method=True)
-        self.CheckOut = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/CheckOut',
-                request_serializer=proto_dot_hardware__pb2.CheckOutRequest.SerializeToString,
-                response_deserializer=proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+        self.GetHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/GetHardware',
+                request_serializer=proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
                 _registered_method=True)
-        self.CheckIn = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/CheckIn',
-                request_serializer=proto_dot_hardware__pb2.CheckInRequest.SerializeToString,
-                response_deserializer=proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+        self.GetHardwareQr = channel.unary_unary(
+                '/hardware.v1.HardwareService/GetHardwareQr',
+                request_serializer=proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.HardwareQr.FromString,
                 _registered_method=True)
-        self.GetProjectHardware = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/GetProjectHardware',
-                request_serializer=proto_dot_hardware__pb2.GetProjectHardwareRequest.SerializeToString,
-                response_deserializer=proto_dot_hardware__pb2.GetProjectHardwareResponse.FromString,
+        self.GetAvailability = channel.unary_unary(
+                '/hardware.v1.HardwareService/GetAvailability',
+                request_serializer=proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.AvailabilityResponse.FromString,
                 _registered_method=True)
-        self.ReserveHardware = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/ReserveHardware',
-                request_serializer=proto_dot_hardware__pb2.ReserveHardwareRequest.SerializeToString,
-                response_deserializer=proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+        self.UpdateHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/UpdateHardware',
+                request_serializer=proto_dot_hardware__pb2.UpdateHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
                 _registered_method=True)
-        self.GetUserHardware = channel.unary_unary(
-                '/bff.hardware.v1.HardwareService/GetUserHardware',
-                request_serializer=proto_dot_hardware__pb2.GetUserHardwareRequest.SerializeToString,
-                response_deserializer=proto_dot_hardware__pb2.GetUserHardwareResponse.FromString,
+        self.RetireHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/RetireHardware',
+                request_serializer=proto_dot_hardware__pb2.RetireHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
+                _registered_method=True)
+        self.AdjustHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/AdjustHardware',
+                request_serializer=proto_dot_hardware__pb2.AdjustHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
+                _registered_method=True)
+        self.AllocateHardware = channel.unary_unary(
+                '/hardware.v1.HardwareService/AllocateHardware',
+                request_serializer=proto_dot_hardware__pb2.AllocateHardwareRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Hardware.FromString,
+                _registered_method=True)
+        self.ListAllocations = channel.unary_unary(
+                '/hardware.v1.HardwareService/ListAllocations',
+                request_serializer=proto_dot_hardware__pb2.ListAllocationsRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.ListAllocationsResponse.FromString,
+                _registered_method=True)
+        self.CreateCheckout = channel.unary_unary(
+                '/hardware.v1.HardwareService/CreateCheckout',
+                request_serializer=proto_dot_hardware__pb2.CreateCheckoutRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Checkout.FromString,
+                _registered_method=True)
+        self.ListCheckouts = channel.unary_unary(
+                '/hardware.v1.HardwareService/ListCheckouts',
+                request_serializer=proto_dot_hardware__pb2.ListCheckoutsRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.ListCheckoutsResponse.FromString,
+                _registered_method=True)
+        self.ReturnCheckout = channel.unary_unary(
+                '/hardware.v1.HardwareService/ReturnCheckout',
+                request_serializer=proto_dot_hardware__pb2.ReturnCheckoutRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Checkout.FromString,
+                _registered_method=True)
+        self.CorrectCheckout = channel.unary_unary(
+                '/hardware.v1.HardwareService/CorrectCheckout',
+                request_serializer=proto_dot_hardware__pb2.CorrectCheckoutRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.Checkout.FromString,
+                _registered_method=True)
+        self.ListTransactions = channel.unary_unary(
+                '/hardware.v1.HardwareService/ListTransactions',
+                request_serializer=proto_dot_hardware__pb2.ListTransactionsRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.ListTransactionsResponse.FromString,
+                _registered_method=True)
+        self.GetSummary = channel.unary_unary(
+                '/hardware.v1.HardwareService/GetSummary',
+                request_serializer=proto_dot_hardware__pb2.GetSummaryRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.SummaryResponse.FromString,
                 _registered_method=True)
 
 
 class HardwareServiceServicer:
-    """Missing associated documentation comment in .proto file."""
+    """---------------------------------------------------------------------------------------------
+    Services
+    ---------------------------------------------------------------------------------------------
+
+    """
+
+    def CreateHardware(self, request, context):
+        """Admin only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
 
     def ListHardware(self, request, context):
         """Missing associated documentation comment in .proto file."""
@@ -75,31 +140,92 @@ class HardwareServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def CheckOut(self, request, context):
+    def GetHardware(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def CheckIn(self, request, context):
+    def GetHardwareQr(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetProjectHardware(self, request, context):
+    def GetAvailability(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def ReserveHardware(self, request, context):
+    def UpdateHardware(self, request, context):
+        """Admin only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RetireHardware(self, request, context):
+        """Admin only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def AdjustHardware(self, request, context):
+        """Admin only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def AllocateHardware(self, request, context):
+        """Sets (does not add to) the quantity reserved for a project. Returns the hardware pool.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListAllocations(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetUserHardware(self, request, context):
+    def CreateCheckout(self, request, context):
+        """Returns the new checkout (not the hardware pool).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListCheckouts(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReturnCheckout(self, request, context):
+        """Adds `quantity` to the checkout's returned total. Returns the checkout.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CorrectCheckout(self, request, context):
+        """Admin only. Sets the checkout's returned total to an exact value. Returns the checkout.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListTransactions(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetSummary(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -108,46 +234,127 @@ class HardwareServiceServicer:
 
 def add_HardwareServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
+            'CreateHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateHardware,
+                    request_deserializer=proto_dot_hardware__pb2.CreateHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
+            ),
             'ListHardware': grpc.unary_unary_rpc_method_handler(
                     servicer.ListHardware,
                     request_deserializer=proto_dot_hardware__pb2.ListHardwareRequest.FromString,
                     response_serializer=proto_dot_hardware__pb2.ListHardwareResponse.SerializeToString,
             ),
-            'CheckOut': grpc.unary_unary_rpc_method_handler(
-                    servicer.CheckOut,
-                    request_deserializer=proto_dot_hardware__pb2.CheckOutRequest.FromString,
-                    response_serializer=proto_dot_hardware__pb2.HardwareActionResponse.SerializeToString,
+            'GetHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetHardware,
+                    request_deserializer=proto_dot_hardware__pb2.GetHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
             ),
-            'CheckIn': grpc.unary_unary_rpc_method_handler(
-                    servicer.CheckIn,
-                    request_deserializer=proto_dot_hardware__pb2.CheckInRequest.FromString,
-                    response_serializer=proto_dot_hardware__pb2.HardwareActionResponse.SerializeToString,
+            'GetHardwareQr': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetHardwareQr,
+                    request_deserializer=proto_dot_hardware__pb2.GetHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.HardwareQr.SerializeToString,
             ),
-            'GetProjectHardware': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetProjectHardware,
-                    request_deserializer=proto_dot_hardware__pb2.GetProjectHardwareRequest.FromString,
-                    response_serializer=proto_dot_hardware__pb2.GetProjectHardwareResponse.SerializeToString,
+            'GetAvailability': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetAvailability,
+                    request_deserializer=proto_dot_hardware__pb2.GetHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.AvailabilityResponse.SerializeToString,
             ),
-            'ReserveHardware': grpc.unary_unary_rpc_method_handler(
-                    servicer.ReserveHardware,
-                    request_deserializer=proto_dot_hardware__pb2.ReserveHardwareRequest.FromString,
-                    response_serializer=proto_dot_hardware__pb2.HardwareActionResponse.SerializeToString,
+            'UpdateHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateHardware,
+                    request_deserializer=proto_dot_hardware__pb2.UpdateHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
             ),
-            'GetUserHardware': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetUserHardware,
-                    request_deserializer=proto_dot_hardware__pb2.GetUserHardwareRequest.FromString,
-                    response_serializer=proto_dot_hardware__pb2.GetUserHardwareResponse.SerializeToString,
+            'RetireHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.RetireHardware,
+                    request_deserializer=proto_dot_hardware__pb2.RetireHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
+            ),
+            'AdjustHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.AdjustHardware,
+                    request_deserializer=proto_dot_hardware__pb2.AdjustHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
+            ),
+            'AllocateHardware': grpc.unary_unary_rpc_method_handler(
+                    servicer.AllocateHardware,
+                    request_deserializer=proto_dot_hardware__pb2.AllocateHardwareRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Hardware.SerializeToString,
+            ),
+            'ListAllocations': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListAllocations,
+                    request_deserializer=proto_dot_hardware__pb2.ListAllocationsRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.ListAllocationsResponse.SerializeToString,
+            ),
+            'CreateCheckout': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateCheckout,
+                    request_deserializer=proto_dot_hardware__pb2.CreateCheckoutRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Checkout.SerializeToString,
+            ),
+            'ListCheckouts': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListCheckouts,
+                    request_deserializer=proto_dot_hardware__pb2.ListCheckoutsRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.ListCheckoutsResponse.SerializeToString,
+            ),
+            'ReturnCheckout': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReturnCheckout,
+                    request_deserializer=proto_dot_hardware__pb2.ReturnCheckoutRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Checkout.SerializeToString,
+            ),
+            'CorrectCheckout': grpc.unary_unary_rpc_method_handler(
+                    servicer.CorrectCheckout,
+                    request_deserializer=proto_dot_hardware__pb2.CorrectCheckoutRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.Checkout.SerializeToString,
+            ),
+            'ListTransactions': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListTransactions,
+                    request_deserializer=proto_dot_hardware__pb2.ListTransactionsRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.ListTransactionsResponse.SerializeToString,
+            ),
+            'GetSummary': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetSummary,
+                    request_deserializer=proto_dot_hardware__pb2.GetSummaryRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.SummaryResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'bff.hardware.v1.HardwareService', rpc_method_handlers)
+            'hardware.v1.HardwareService', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
-    server.add_registered_method_handlers('bff.hardware.v1.HardwareService', rpc_method_handlers)
+    server.add_registered_method_handlers('hardware.v1.HardwareService', rpc_method_handlers)
 
 
  # This class is part of an EXPERIMENTAL API.
 class HardwareService:
-    """Missing associated documentation comment in .proto file."""
+    """---------------------------------------------------------------------------------------------
+    Services
+    ---------------------------------------------------------------------------------------------
+
+    """
+
+    @staticmethod
+    def CreateHardware(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/CreateHardware',
+            proto_dot_hardware__pb2.CreateHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
 
     @staticmethod
     def ListHardware(request,
@@ -163,7 +370,7 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/ListHardware',
+            '/hardware.v1.HardwareService/ListHardware',
             proto_dot_hardware__pb2.ListHardwareRequest.SerializeToString,
             proto_dot_hardware__pb2.ListHardwareResponse.FromString,
             options,
@@ -177,7 +384,7 @@ class HardwareService:
             _registered_method=True)
 
     @staticmethod
-    def CheckOut(request,
+    def GetHardware(request,
             target,
             options=(),
             channel_credentials=None,
@@ -190,9 +397,9 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/CheckOut',
-            proto_dot_hardware__pb2.CheckOutRequest.SerializeToString,
-            proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+            '/hardware.v1.HardwareService/GetHardware',
+            proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
             options,
             channel_credentials,
             insecure,
@@ -204,7 +411,7 @@ class HardwareService:
             _registered_method=True)
 
     @staticmethod
-    def CheckIn(request,
+    def GetHardwareQr(request,
             target,
             options=(),
             channel_credentials=None,
@@ -217,9 +424,9 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/CheckIn',
-            proto_dot_hardware__pb2.CheckInRequest.SerializeToString,
-            proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+            '/hardware.v1.HardwareService/GetHardwareQr',
+            proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.HardwareQr.FromString,
             options,
             channel_credentials,
             insecure,
@@ -231,7 +438,7 @@ class HardwareService:
             _registered_method=True)
 
     @staticmethod
-    def GetProjectHardware(request,
+    def GetAvailability(request,
             target,
             options=(),
             channel_credentials=None,
@@ -244,9 +451,9 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/GetProjectHardware',
-            proto_dot_hardware__pb2.GetProjectHardwareRequest.SerializeToString,
-            proto_dot_hardware__pb2.GetProjectHardwareResponse.FromString,
+            '/hardware.v1.HardwareService/GetAvailability',
+            proto_dot_hardware__pb2.GetHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.AvailabilityResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -258,7 +465,7 @@ class HardwareService:
             _registered_method=True)
 
     @staticmethod
-    def ReserveHardware(request,
+    def UpdateHardware(request,
             target,
             options=(),
             channel_credentials=None,
@@ -271,9 +478,9 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/ReserveHardware',
-            proto_dot_hardware__pb2.ReserveHardwareRequest.SerializeToString,
-            proto_dot_hardware__pb2.HardwareActionResponse.FromString,
+            '/hardware.v1.HardwareService/UpdateHardware',
+            proto_dot_hardware__pb2.UpdateHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
             options,
             channel_credentials,
             insecure,
@@ -285,7 +492,7 @@ class HardwareService:
             _registered_method=True)
 
     @staticmethod
-    def GetUserHardware(request,
+    def RetireHardware(request,
             target,
             options=(),
             channel_credentials=None,
@@ -298,9 +505,574 @@ class HardwareService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.hardware.v1.HardwareService/GetUserHardware',
-            proto_dot_hardware__pb2.GetUserHardwareRequest.SerializeToString,
-            proto_dot_hardware__pb2.GetUserHardwareResponse.FromString,
+            '/hardware.v1.HardwareService/RetireHardware',
+            proto_dot_hardware__pb2.RetireHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AdjustHardware(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/AdjustHardware',
+            proto_dot_hardware__pb2.AdjustHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AllocateHardware(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/AllocateHardware',
+            proto_dot_hardware__pb2.AllocateHardwareRequest.SerializeToString,
+            proto_dot_hardware__pb2.Hardware.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListAllocations(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/ListAllocations',
+            proto_dot_hardware__pb2.ListAllocationsRequest.SerializeToString,
+            proto_dot_hardware__pb2.ListAllocationsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateCheckout(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/CreateCheckout',
+            proto_dot_hardware__pb2.CreateCheckoutRequest.SerializeToString,
+            proto_dot_hardware__pb2.Checkout.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListCheckouts(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/ListCheckouts',
+            proto_dot_hardware__pb2.ListCheckoutsRequest.SerializeToString,
+            proto_dot_hardware__pb2.ListCheckoutsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReturnCheckout(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/ReturnCheckout',
+            proto_dot_hardware__pb2.ReturnCheckoutRequest.SerializeToString,
+            proto_dot_hardware__pb2.Checkout.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CorrectCheckout(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/CorrectCheckout',
+            proto_dot_hardware__pb2.CorrectCheckoutRequest.SerializeToString,
+            proto_dot_hardware__pb2.Checkout.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListTransactions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/ListTransactions',
+            proto_dot_hardware__pb2.ListTransactionsRequest.SerializeToString,
+            proto_dot_hardware__pb2.ListTransactionsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetSummary(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.HardwareService/GetSummary',
+            proto_dot_hardware__pb2.GetSummaryRequest.SerializeToString,
+            proto_dot_hardware__pb2.SummaryResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class AuthServiceStub:
+    """Missing associated documentation comment in .proto file."""
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.GetAuthMethods = channel.unary_unary(
+                '/hardware.v1.AuthService/GetAuthMethods',
+                request_serializer=proto_dot_hardware__pb2.GetAuthMethodsRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.AuthMethodsResponse.FromString,
+                _registered_method=True)
+        self.Login = channel.unary_unary(
+                '/hardware.v1.AuthService/Login',
+                request_serializer=proto_dot_hardware__pb2.LoginRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.LoginResponse.FromString,
+                _registered_method=True)
+        self.DevLogin = channel.unary_unary(
+                '/hardware.v1.AuthService/DevLogin',
+                request_serializer=proto_dot_hardware__pb2.DevLoginRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.LoginResponse.FromString,
+                _registered_method=True)
+        self.Logout = channel.unary_unary(
+                '/hardware.v1.AuthService/Logout',
+                request_serializer=proto_dot_hardware__pb2.LogoutRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.LogoutResponse.FromString,
+                _registered_method=True)
+        self.Me = channel.unary_unary(
+                '/hardware.v1.AuthService/Me',
+                request_serializer=proto_dot_hardware__pb2.MeRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.MeResponse.FromString,
+                _registered_method=True)
+
+
+class AuthServiceServicer:
+    """Missing associated documentation comment in .proto file."""
+
+    def GetAuthMethods(self, request, context):
+        """Public.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Login(self, request, context):
+        """Public. Website sign-in with a team name and code (only teams allowed to sign in to the website).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DevLogin(self, request, context):
+        """Public. Local development sign-in; not available in production.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Logout(self, request, context):
+        """Bearer token only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Me(self, request, context):
+        """Bearer token only.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_AuthServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'GetAuthMethods': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetAuthMethods,
+                    request_deserializer=proto_dot_hardware__pb2.GetAuthMethodsRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.AuthMethodsResponse.SerializeToString,
+            ),
+            'Login': grpc.unary_unary_rpc_method_handler(
+                    servicer.Login,
+                    request_deserializer=proto_dot_hardware__pb2.LoginRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.LoginResponse.SerializeToString,
+            ),
+            'DevLogin': grpc.unary_unary_rpc_method_handler(
+                    servicer.DevLogin,
+                    request_deserializer=proto_dot_hardware__pb2.DevLoginRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.LoginResponse.SerializeToString,
+            ),
+            'Logout': grpc.unary_unary_rpc_method_handler(
+                    servicer.Logout,
+                    request_deserializer=proto_dot_hardware__pb2.LogoutRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.LogoutResponse.SerializeToString,
+            ),
+            'Me': grpc.unary_unary_rpc_method_handler(
+                    servicer.Me,
+                    request_deserializer=proto_dot_hardware__pb2.MeRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.MeResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'hardware.v1.AuthService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('hardware.v1.AuthService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class AuthService:
+    """Missing associated documentation comment in .proto file."""
+
+    @staticmethod
+    def GetAuthMethods(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.AuthService/GetAuthMethods',
+            proto_dot_hardware__pb2.GetAuthMethodsRequest.SerializeToString,
+            proto_dot_hardware__pb2.AuthMethodsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Login(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.AuthService/Login',
+            proto_dot_hardware__pb2.LoginRequest.SerializeToString,
+            proto_dot_hardware__pb2.LoginResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DevLogin(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.AuthService/DevLogin',
+            proto_dot_hardware__pb2.DevLoginRequest.SerializeToString,
+            proto_dot_hardware__pb2.LoginResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Logout(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.AuthService/Logout',
+            proto_dot_hardware__pb2.LogoutRequest.SerializeToString,
+            proto_dot_hardware__pb2.LogoutResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Me(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.AuthService/Me',
+            proto_dot_hardware__pb2.MeRequest.SerializeToString,
+            proto_dot_hardware__pb2.MeResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class OpsServiceStub:
+    """Missing associated documentation comment in .proto file."""
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.Ready = channel.unary_unary(
+                '/hardware.v1.OpsService/Ready',
+                request_serializer=proto_dot_hardware__pb2.ReadyRequest.SerializeToString,
+                response_deserializer=proto_dot_hardware__pb2.ReadyResponse.FromString,
+                _registered_method=True)
+
+
+class OpsServiceServicer:
+    """Missing associated documentation comment in .proto file."""
+
+    def Ready(self, request, context):
+        """Public. Fails with UNAVAILABLE unless the database is a transactional replica set.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_OpsServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'Ready': grpc.unary_unary_rpc_method_handler(
+                    servicer.Ready,
+                    request_deserializer=proto_dot_hardware__pb2.ReadyRequest.FromString,
+                    response_serializer=proto_dot_hardware__pb2.ReadyResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'hardware.v1.OpsService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('hardware.v1.OpsService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class OpsService:
+    """Missing associated documentation comment in .proto file."""
+
+    @staticmethod
+    def Ready(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/hardware.v1.OpsService/Ready',
+            proto_dot_hardware__pb2.ReadyRequest.SerializeToString,
+            proto_dot_hardware__pb2.ReadyResponse.FromString,
             options,
             channel_credentials,
             insecure,
