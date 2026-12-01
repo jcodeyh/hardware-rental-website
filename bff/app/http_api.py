@@ -171,7 +171,6 @@ def _start_session(request: Request, user, access_token: str) -> dict:
 def _access_token(request: Request) -> str:
     token = request.session.get("access_token")
     if not token:
-        # Session created before access tokens were stored: sign in again.
         request.session.clear()
         raise HTTPException(status_code=401, detail="Please log in again")
     return token
@@ -394,7 +393,6 @@ def _membership(body: ProjectMembershipBody, user: dict):
         project_id=body.project_id,
         org_id=user["orgId"],
         user_id=user["userId"],
-        # Shown to the project creator in the join/leave notification.
         user_name=user.get("username") or user["userId"],
     )
 
@@ -454,10 +452,6 @@ async def delete_project(
 
 
 async def _release_hardware(request: Request, user: dict, project_id: str):
-    """Give a deleted project's unused reservations back to the pool.
-
-    Units still checked out keep their allocation; the Hardware service refuses to go below them.
-    """
     stub = _hardware_stub(request)
     hardware_project_id = _hardware_project_id(user, project_id)
     try:
@@ -603,7 +597,6 @@ async def list_hardware(
             hardware_pb2.ListHardwareRequest(
                 page=page,
                 size=size,
-                # These fields are optional: an empty string would filter on "".
                 **{key: value for key, value in filters.items() if value.strip()},
             ),
             timeout=30,
@@ -646,7 +639,6 @@ async def hardware_availability(
     return {
         "hardware": _hardware_json(result.hardware),
         "availability": result.availability,
-        # Vendor suggestions, filled only when nothing is available.
         "alternatives": [
             json_format.MessageToDict(a) for a in result.alternatives
         ],
@@ -799,8 +791,6 @@ async def my_hardware(request: Request, user: dict = Depends(_current_user)):
 
 
 def _price_json(message):
-    # Keep false/zero values (e.g. "available": false); unset objects such as a missing
-    # price or the unknown "withinBudget" stay out, which the dashboard reads as "no data".
     return json_format.MessageToDict(message, always_print_fields_with_no_presence=True)
 
 

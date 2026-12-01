@@ -49,7 +49,6 @@ def delete_to_json(request):
 def search_to_json(request):
     result = {}
     for field, key in (("org_id", "orgId"), ("project_id", "projectId"), ("user_id", "userId")):
-        # Blank filters are ignored, as the contract says.
         if request.HasField(field) and getattr(request, field).strip():
             result[key] = getattr(request, field)
     return result
@@ -92,12 +91,6 @@ def budget_context_to_json(request):
             for item in request.items
         ],
     }
-
-
-# ---------------------------------------------------------------- price answers
-#
-# The gRPC upstream already answers in the contract's shape. The REST API (v1.4) writes
-# "not available" instead of an object and may send null; both mean "no data".
 
 
 def _source(value):

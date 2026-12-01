@@ -1,9 +1,3 @@
-"""Read-only access to gov.purchases in Azure SQL.
-
-Auth is Entra-only: the Container App's system-assigned managed identity gets
-an access token and hands it to the ODBC driver. There is no password anywhere.
-Locally, DefaultAzureCredential falls back to your `az login` session.
-"""
 import os
 import struct
 import time
@@ -13,10 +7,9 @@ SQL_SERVER = os.getenv("SQL_SERVER", "haas-govdata-westus.database.windows.net")
 SQL_DATABASE = os.getenv("SQL_DATABASE", "govdata")
 ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 18 for SQL Server")
 
-SQL_COPT_SS_ACCESS_TOKEN = 1256  # msodbcsql pre-connect attribute for an Entra token
+SQL_COPT_SS_ACCESS_TOKEN = 1256
 TOKEN_SCOPE = "https://database.windows.net/.default"
 
-# Serverless databases answer these while they resume from auto-pause.
 RETRYABLE_SQL_ERRORS = ("40613", "40197", "40501", "49918", "HYT00", "08001")
 
 TOP_N = 10
@@ -50,8 +43,6 @@ def connect(retries=6, wait_seconds=10):
             time.sleep(wait_seconds)
 
 
-# Every query below filters on one government, so SQL Server only reads the
-# matching branch of the gov.purchases UNION ALL view.
 _FILTER = "government = ? AND record_date >= ? AND record_date < ?"
 
 SQL_GOVERNMENTS = """
@@ -78,9 +69,6 @@ ORDER BY COUNT(*) DESC, category;
 """
 
 
-# Price rules (requirements 5.2): positive values only; median, 25th and 75th
-# percentile (PERCENTILE_CONT interpolates, like numpy's default). The
-# 3-purchase minimum and rounding are applied in Python.
 def _sql_typical_prices(match=""):
     return f"""
 WITH top_categories AS (
@@ -167,7 +155,6 @@ def category_match(keywords):
 
 
 class SqlRepository:
-    """Runs the queries; returns plain dicts so the API layer stays testable."""
 
     def governments(self):
         with connect() as conn:
@@ -180,7 +167,7 @@ class SqlRepository:
 
     def summary(self, government, date_from=None, date_to=None, keywords=None):
         start = date_from or MIN_DATE
-        end = (date_to + timedelta(days=1)) if date_to else MAX_DATE  # `to` is inclusive
+        end = (date_to + timedelta(days=1)) if date_to else MAX_DATE
         f = (government, start, end)
         match, patterns = category_match(keywords)
         with connect() as conn:

@@ -1,16 +1,6 @@
-/* =====================================================================
-   Government procurement data - schema (Azure SQL: hardwarerental)
-   Layers:
-     gov.stg_<source>   landing table, truncated by ADF before each copy
-     gov.raw_<source>   typed history, one row per source record, never purged
-     gov.purchases      view: one shared shape across Austin, Dallas, Texas
-     gov.source_state   change-detection watermark per source
-   Re-runnable: drops and recreates staging + view, keeps raw history.
-   ===================================================================== */
 IF SCHEMA_ID('gov') IS NULL EXEC('CREATE SCHEMA gov');
 GO
 
-/* ---------- staging (all text; ADF writes exactly what the API returns) ---------- */
 DROP TABLE IF EXISTS gov.stg_austin;
 CREATE TABLE gov.stg_austin (
     source_row_id        nvarchar(64),
@@ -74,13 +64,12 @@ CREATE TABLE gov.stg_texas (
 );
 GO
 
-/* ---------- raw history (typed) ---------- */
 IF OBJECT_ID('gov.raw_austin') IS NULL
 CREATE TABLE gov.raw_austin (
     row_id               bigint IDENTITY PRIMARY KEY,
-    row_hash             binary(32)   NOT NULL,   -- SHA-256 of record content
-    dup_ordinal          int          NOT NULL,   -- keeps genuinely identical lines
-    source_row_id        nvarchar(64) NULL,       -- Socrata :id (changes on republish)
+    row_hash             binary(32)   NOT NULL,
+    dup_ordinal          int          NOT NULL,
+    source_row_id        nvarchar(64) NULL,
     source_updated_at    datetime2(3) NULL,
     first_loaded_at      datetime2(0) NOT NULL,
     last_seen_at         datetime2(0) NOT NULL,
@@ -132,7 +121,7 @@ CREATE TABLE gov.raw_dallas (
 IF OBJECT_ID('gov.raw_texas') IS NULL
 CREATE TABLE gov.raw_texas (
     row_id                  bigint IDENTITY PRIMARY KEY,
-    source_row_id           nvarchar(64) NOT NULL,  -- Texas :id is stable (true incremental updates)
+    source_row_id           nvarchar(64) NOT NULL,
     source_updated_at       datetime2(3) NULL,
     first_loaded_at         datetime2(0) NOT NULL,
     last_seen_at            datetime2(0) NOT NULL,
@@ -154,7 +143,6 @@ CREATE TABLE gov.raw_texas (
 );
 GO
 
-/* indexes for date-range and per-government queries */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_raw_austin_date')
     CREATE INDEX ix_raw_austin_date ON gov.raw_austin (award_date) INCLUDE (lgl_nm, commodity_description, itm_tot_am, unit_price, quantity);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_raw_dallas_date')
@@ -163,13 +151,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_raw_texas_date')
     CREATE INDEX ix_raw_texas_date ON gov.raw_texas (start_time) INCLUDE (vendor, business_line, total_charges);
 GO
 
-/* ---------- change-detection state ---------- */
 IF OBJECT_ID('gov.source_state') IS NULL
 CREATE TABLE gov.source_state (
     source              varchar(20)  NOT NULL PRIMARY KEY,
     government          varchar(20)  NOT NULL,
-    source_published_at datetime2(0) NULL,   -- dataset rowsUpdatedAt at last successful load
-    watermark           datetime2(3) NULL,   -- max :updated_at loaded
+    source_published_at datetime2(0) NULL,
+    watermark           datetime2(3) NULL,
     last_run_at         datetime2(0) NULL,
     last_rows_pulled    int NULL,
     last_rows_inserted  int NULL,
@@ -181,7 +168,6 @@ ON t.source = s.source
 WHEN NOT MATCHED THEN INSERT (source, government) VALUES (s.source, s.government);
 GO
 
-/* ---------- shared shape (field names agreed with the team) ---------- */
 CREATE OR ALTER VIEW gov.purchases AS
 SELECT  'Austin'                        AS government,
         a.award_date                    AS record_date,
