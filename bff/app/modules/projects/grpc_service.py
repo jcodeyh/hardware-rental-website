@@ -1,24 +1,27 @@
-
 import logging
 
 import grpc
 import httpx
-from google.protobuf import json_format, struct_pb2
+from google.protobuf import json_format
 
 from app.core.upstream import upstream_message
 from proto import projects_pb2 as pb
 from proto import projects_pb2_grpc as pb_grpc
 
-logger = logging.getLogger(__name__)
-
 from .mapper import (
     budget_context_to_json,
+    budget_context_to_proto,
     create_to_json,
+    delete_to_json,
+    department_spend_to_proto,
     membership_to_json,
-    search_to_json,
     project_to_proto,
+    search_to_json,
     summary_to_proto,
+    unit_price_to_proto,
 )
+
+logger = logging.getLogger(__name__)
 
 
 HTTP_TO_GRPC = {
@@ -37,6 +40,7 @@ HTTP_TO_GRPC = {
 
 
 class ProjectsService(pb_grpc.ProjectsServiceServicer):
+    """The BFF's projects.v1 service, backed by the Projects team's gRPC or REST API."""
 
     def __init__(self, client):
         self.client = client
@@ -46,74 +50,57 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
             return await operation()
 
         except grpc.aio.AioRpcError as exc:
-            logger.error("Projects upstream gRPC failed: status=%s, details=%s", exc.code().name, exc.details())
+            logger.error(
+                "Projects upstream gRPC failed: status=%s, details=%s",
+                exc.code().name, exc.details(),
+            )
             await context.abort(exc.code(), exc.details() or f"Projects API returned {exc.code().name}")
 
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
-            code = HTTP_TO_GRPC.get(
-                status,
-                grpc.StatusCode.UNKNOWN,
-            )
+            code = HTTP_TO_GRPC.get(status, grpc.StatusCode.UNKNOWN)
             await context.abort(
                 code,
                 upstream_message(exc.response, f"Projects API returned HTTP {status}"),
             )
 
         except httpx.TimeoutException:
-            await context.abort(
-                grpc.StatusCode.DEADLINE_EXCEEDED,
-                "Projects API request timed out",
-            )
+            await context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "Projects API request timed out")
 
         except httpx.RequestError:
-            await context.abort(
-                grpc.StatusCode.UNAVAILABLE,
-                "Projects API is unavailable",
-            )
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "Projects API is unavailable")
 
-        except KeyError:
-            await context.abort(
-                grpc.StatusCode.INTERNAL,
-                "Unexpected Projects API response",
-            )
+        except (KeyError, json_format.ParseError):
+            await context.abort(grpc.StatusCode.INTERNAL, "Unexpected Projects API response")
 
         except ValueError as exc:
-            await context.abort(
-                grpc.StatusCode.FAILED_PRECONDITION,
-                str(exc),
-            )
+            await context.abort(grpc.StatusCode.FAILED_PRECONDITION, str(exc))
 
         except (TypeError, OverflowError):
-            await context.abort(
-                grpc.StatusCode.INTERNAL,
-                "Invalid response from Projects API",
-            )
+            await context.abort(grpc.StatusCode.INTERNAL, "Invalid response from Projects API")
+
+    # ------------------------------------------------------------------ projects
 
     async def CreateProject(self, request, context):
         if (
             not request.creator_id.strip()
             or not request.project_id.strip()
             or not request.project_name.strip()
+            or not request.project_desc.strip()
             or not request.org_id.strip()
             or request.budget < 0
             or any(
-                not item.hardware_id.strip()
-                or item.allocation <= 0
+                not item.hardware_id.strip() or item.allocation <= 0
                 for item in request.hardware_list
             )
         ):
-            await context.abort(
-                grpc.StatusCode.INVALID_ARGUMENT,
-                "Invalid project fields",
-            )
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid project fields")
 
         async def operation():
             result = await self.client.create_project(
                 create_to_json(request, getattr(self.client, "hardware_item_field", "capacity"))
             )
-
-            return pb.OperationResponse(
+            return pb.CreateProjectResponse(
                 success=result["success"],
                 error_message=result.get("errorMessage", ""),
             )
@@ -121,37 +108,38 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
         return await self._execute(context, operation)
 
     async def JoinProject(self, request, context):
-        return await self._membership(
-            request,
-            context,
-            self.client.join_project,
-        )
+        return await self._membership(request, context, self.client.join_project)
 
     async def LeaveProject(self, request, context):
-        return await self._membership(
-            request,
-            context,
-            self.client.leave_project,
-        )
+        return await self._membership(request, context, self.client.leave_project)
 
     async def _membership(self, request, context, action):
-        if not all([
-            request.project_id.strip(),
-            request.org_id.strip(),
-            request.user_id.strip(),
-        ]):
+        if not all([request.project_id.strip(), request.org_id.strip(), request.user_id.strip()]):
             await context.abort(
                 grpc.StatusCode.INVALID_ARGUMENT,
                 "Project ID, Organization ID and User ID are required",
             )
 
         async def operation():
-            result = await action(
-                membership_to_json(request)
+            result = await action(membership_to_json(request))
+            return pb.MembershipResponse(
+                success=result["success"],
+                error_message=result.get("errorMessage", ""),
             )
 
-            return pb.OperationResponse(
-                success=result["success"],
+        return await self._execute(context, operation)
+
+    async def DeleteProject(self, request, context):
+        if not all([request.project_id.strip(), request.org_id.strip(), request.user_id.strip()]):
+            await context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "Project ID, Organization ID and User ID are required",
+            )
+
+        async def operation():
+            result = await self.client.delete_project(delete_to_json(request))
+            return pb.DeleteProjectResponse(
+                success=result.get("success", True),
                 error_message=result.get("errorMessage", ""),
             )
 
@@ -159,54 +147,34 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
 
     async def SearchProjects(self, request, context):
         async def operation():
-            result = await self.client.search_projects(
-                search_to_json(request)
-            )
-
+            result = await self.client.search_projects(search_to_json(request))
             return pb.SearchProjectsResponse(
-                project_list=[
-                    summary_to_proto(item)
-                    for item in result["projectList"]
-                ]
+                project_list=[summary_to_proto(item) for item in result["projectList"]]
             )
 
         return await self._execute(context, operation)
 
     async def GetProject(self, request, context):
-        if (
-            not request.project_id.strip()
-            or not request.org_id.strip()
-        ):
+        if not request.project_id.strip() or not request.org_id.strip():
             await context.abort(
                 grpc.StatusCode.INVALID_ARGUMENT,
                 "Project ID and Organization ID are required",
             )
 
         async def operation():
-            result = await self.client.get_project(
-                request.project_id,
-                request.org_id,
-            )
-
-            return pb.GetProjectResponse(
-                project_info=project_to_proto(
-                    result["projectInfo"]
-                )
-            )
+            result = await self.client.get_project(request.project_id, request.org_id)
+            return pb.GetProjectResponse(project_info=project_to_proto(result["projectInfo"]))
 
         return await self._execute(context, operation)
 
+    # ------------------------------------------------------------------ prices
 
     async def GetUnitPrice(self, request, context):
         if not request.category.strip():
-            await context.abort(
-                grpc.StatusCode.INVALID_ARGUMENT,
-                "Category is required",
-            )
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Category is required")
 
         async def operation():
-            result = await self.client.get_unit_price(request.category)
-            return json_format.ParseDict(result, struct_pb2.Struct())
+            return unit_price_to_proto(await self.client.get_unit_price(request.category))
 
         return await self._execute(context, operation)
 
@@ -218,8 +186,9 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
             )
 
         async def operation():
-            result = await self.client.get_department_spend(request.keyword)
-            return json_format.ParseDict(result, struct_pb2.Struct())
+            return department_spend_to_proto(
+                await self.client.get_department_spend(request.keyword)
+            )
 
         return await self._execute(context, operation)
 
@@ -236,7 +205,8 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
             )
 
         async def operation():
-            result = await self.client.get_budget_context(budget_context_to_json(request))
-            return json_format.ParseDict(result, struct_pb2.Struct())
+            return budget_context_to_proto(
+                await self.client.get_budget_context(budget_context_to_json(request))
+            )
 
         return await self._execute(context, operation)

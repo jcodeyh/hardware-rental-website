@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
+from app.modules.hardware import website as hardware_views
 from proto import projects_pb2, projects_pb2_grpc
 from proto import hardware_pb2, hardware_pb2_grpc
 
@@ -69,7 +70,7 @@ class CreateProjectBody(BaseModel):
 
     project_id: str = Field(alias="projectId", pattern=SERVICE_ID_PATTERN)
     project_name: str = Field(alias="projectName", min_length=1)
-    project_desc: str | None = Field(default=None, alias="projectDesc")
+    project_desc: str = Field(alias="projectDesc", min_length=1, max_length=2000)
     budget: int = Field(ge=0)
     hardware_list: list[HardwareSelection] = Field(default_factory=list, alias="hardwareList")
 
@@ -232,19 +233,36 @@ async def _require_member(request: Request, project_id: str, user: dict):
     return project
 
 
+def _hardware_stub(request: Request):
+    return hardware_pb2_grpc.HardwareServiceStub(_channel(request))
+
+
 async def _project_hardware(request: Request, user: dict, project_id: str):
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
     try:
-        result = await stub.GetProjectHardware(
-            hardware_pb2.GetProjectHardwareRequest(
-                project_id=_hardware_project_id(user, project_id)
-            ),
-            timeout=30,
+        return await hardware_views.project_hardware(
+            _hardware_stub(request), _hardware_project_id(user, project_id)
         )
     except grpc.aio.AioRpcError as error:
         logger.warning("Could not load hardware for %s: %s", project_id, error.details())
         return None
-    return {item.hardware_id: item for item in result.items}
+
+
+def _hardware_json(x):
+    return {
+        "id": x.id, "name": x.name, "category": x.category,
+        "description": x.description, "assetTag": x.asset_tag, "serial": x.serial,
+        "status": x.status, "total": x.total, "out": x.out, "reserved": x.reserved,
+        "version": x.version, "available": x.available, "unallocated": x.unallocated,
+    }
+
+
+def _checkout_json(x):
+    return {
+        "id": x.id, "projectId": x.project_id, "hardwareId": x.hardware_id,
+        "userId": x.user_id, "quantity": x.quantity, "returned": x.returned,
+        "outstanding": x.outstanding, "version": x.version,
+        "createdAt": x.created_at.ToJsonString() if x.HasField("created_at") else None,
+    }
 
 
 @app.get("/healthz")
@@ -321,6 +339,7 @@ async def create_project(
         creator_id=user["userId"],
         project_id=body.project_id,
         project_name=body.project_name,
+        project_desc=body.project_desc,
         org_id=user["orgId"],
         budget=body.budget,
         hardware_list=[
@@ -331,8 +350,6 @@ async def create_project(
             for item in body.hardware_list
         ],
     )
-    if body.project_desc is not None:
-        payload.project_desc = body.project_desc
 
     try:
         result = await stub.CreateProject(payload, timeout=PROJECTS_TIMEOUT)
@@ -346,17 +363,17 @@ async def create_project(
 async def _reserve_hardware(request: Request, user: dict, body: CreateProjectBody):
     if not body.hardware_list:
         return []
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
+    stub = _hardware_stub(request)
     project_id = _hardware_project_id(user, body.project_id)
 
     async def reserve(item):
         try:
-            await stub.ReserveHardware(
-                hardware_pb2.ReserveHardwareRequest(
+            await stub.AllocateHardware(
+                hardware_pb2.AllocateHardwareRequest(
                     hardware_id=item.hardware_id,
                     project_id=project_id,
-                    user_id=user["userId"],
                     quantity=item.allocation,
+                    reason=f"Reserved for a new project by {user['userId']}",
                     request_id=_stable_request_id(
                         "reserve", project_id, item.hardware_id, item.allocation
                     ),
@@ -372,6 +389,16 @@ async def _reserve_hardware(request: Request, user: dict, body: CreateProjectBod
     return [warning for warning in results if warning]
 
 
+def _membership(body: ProjectMembershipBody, user: dict):
+    return projects_pb2.MembershipRequest(
+        project_id=body.project_id,
+        org_id=user["orgId"],
+        user_id=user["userId"],
+        # Shown to the project creator in the join/leave notification.
+        user_name=user.get("username") or user["userId"],
+    )
+
+
 @app.post("/projects/join")
 async def join_project(
     body: ProjectMembershipBody,
@@ -380,14 +407,7 @@ async def join_project(
 ):
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
-        result = await stub.JoinProject(
-            projects_pb2.ProjectMembershipRequest(
-                project_id=body.project_id,
-                org_id=user["orgId"],
-                user_id=user["userId"],
-            ),
-            timeout=PROJECTS_TIMEOUT,
-        )
+        result = await stub.JoinProject(_membership(body, user), timeout=PROJECTS_TIMEOUT)
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
     return _operation_result(result)
@@ -401,9 +421,26 @@ async def leave_project(
 ):
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
-        result = await stub.LeaveProject(
-            projects_pb2.ProjectMembershipRequest(
-                project_id=body.project_id,
+        result = await stub.LeaveProject(_membership(body, user), timeout=PROJECTS_TIMEOUT)
+    except grpc.aio.AioRpcError as error:
+        _grpc_error(error)
+    return _operation_result(result)
+
+
+@app.delete("/projects/{project_id}")
+async def delete_project(
+    request: Request,
+    project_id: str = Path(pattern=SERVICE_ID_PATTERN),
+    user: dict = Depends(_current_user),
+):
+    project = await _require_member(request, project_id, user)
+    if project.creator_id != user["userId"]:
+        raise HTTPException(status_code=403, detail="Only the project creator can delete it")
+    stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
+    try:
+        result = await stub.DeleteProject(
+            projects_pb2.DeleteProjectRequest(
+                project_id=project_id,
                 org_id=user["orgId"],
                 user_id=user["userId"],
             ),
@@ -411,7 +448,50 @@ async def leave_project(
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
-    return _operation_result(result)
+    _operation_result(result)
+    warnings = await _release_hardware(request, user, project_id)
+    return {"success": True, "warnings": warnings}
+
+
+async def _release_hardware(request: Request, user: dict, project_id: str):
+    """Give a deleted project's unused reservations back to the pool.
+
+    Units still checked out keep their allocation; the Hardware service refuses to go below them.
+    """
+    stub = _hardware_stub(request)
+    hardware_project_id = _hardware_project_id(user, project_id)
+    try:
+        allocations = await hardware_views.all_pages(
+            stub.ListAllocations,
+            hardware_pb2.ListAllocationsRequest,
+            project_id=hardware_project_id,
+        )
+    except grpc.aio.AioRpcError as error:
+        logger.warning("Could not list hardware for deleted %s: %s", project_id, error.details())
+        return ["Could not release this project's reserved hardware"]
+
+    async def release(allocation):
+        if allocation.quantity == allocation.out:
+            return None
+        try:
+            await stub.AllocateHardware(
+                hardware_pb2.AllocateHardwareRequest(
+                    hardware_id=allocation.hardware_id,
+                    project_id=hardware_project_id,
+                    quantity=allocation.out,
+                    reason=f"Project deleted by {user['userId']}",
+                    request_id=_stable_request_id(
+                        "release", hardware_project_id, allocation.hardware_id, allocation.version
+                    ),
+                ),
+                timeout=30,
+            )
+        except grpc.aio.AioRpcError as error:
+            return f"Could not release {allocation.hardware_id}: {error.details() or error.code().name}"
+        return None
+
+    results = await asyncio.gather(*[release(a) for a in allocations])
+    return [warning for warning in results if warning]
 
 
 @app.get("/projects")
@@ -429,7 +509,10 @@ async def list_projects(
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
     return {"projectList": [
-        {"projectId": p.project_id, "projectName": p.project_name, "orgId": p.org_id}
+        {
+            "projectId": p.project_id, "projectName": p.project_name, "orgId": p.org_id,
+            "joinedUsers": list(p.joined_users),
+        }
         for p in result.project_list
     ]}
 
@@ -439,7 +522,7 @@ async def list_my_projects(request: Request, user: dict = Depends(_current_user)
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
         result = await stub.SearchProjects(
-            projects_pb2.SearchProjectsRequest(org_id=user["orgId"]),
+            projects_pb2.SearchProjectsRequest(org_id=user["orgId"], user_id=user["userId"]),
             timeout=PROJECTS_TIMEOUT,
         )
         projects = await asyncio.gather(*[
@@ -507,31 +590,111 @@ async def list_hardware(
     request: Request,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
-    category: str = "",
-    status: str = "",
+    category: str = Query(default="", max_length=100),
+    status: str = Query(default="", max_length=40),
+    q: str = Query(default="", max_length=100),
+    sort: Literal["", "name_key", "asset_key", "status", "total"] = "",
+    direction: Literal["", "asc", "desc"] = "",
     user: dict = Depends(_current_user),
 ):
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
+    filters = {"category": category, "status": status, "q": q, "sort": sort, "direction": direction}
     try:
-        result = await stub.ListHardware(
+        result = await _hardware_stub(request).ListHardware(
             hardware_pb2.ListHardwareRequest(
-                page=page, size=size, category=category, status=status
-            ), timeout=30
+                page=page,
+                size=size,
+                # These fields are optional: an empty string would filter on "".
+                **{key: value for key, value in filters.items() if value.strip()},
+            ),
+            timeout=30,
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
     return {
-        "items": [
-            {
-                "id": x.id, "name": x.name, "category": x.category,
-                "assetTag": x.asset_tag, "status": x.status,
-                "total": x.total, "out": x.out, "reserved": x.reserved,
-                "version": x.version, "available": x.available,
-            }
-            for x in result.items
-        ],
+        "items": [_hardware_json(x) for x in result.items],
         "total": result.total, "page": result.page, "size": result.size,
     }
+
+
+@app.get("/hardware/{hardware_id}")
+async def get_hardware(
+    request: Request,
+    hardware_id: str = Path(pattern=SERVICE_ID_PATTERN),
+    user: dict = Depends(_current_user),
+):
+    try:
+        result = await _hardware_stub(request).GetHardware(
+            hardware_pb2.GetHardwareRequest(hardware_id=hardware_id), timeout=30
+        )
+    except grpc.aio.AioRpcError as error:
+        _grpc_error(error)
+    return _hardware_json(result)
+
+
+@app.get("/hardware/{hardware_id}/availability")
+async def hardware_availability(
+    request: Request,
+    hardware_id: str = Path(pattern=SERVICE_ID_PATTERN),
+    user: dict = Depends(_current_user),
+):
+    try:
+        result = await _hardware_stub(request).GetAvailability(
+            hardware_pb2.GetHardwareRequest(hardware_id=hardware_id), timeout=30
+        )
+    except grpc.aio.AioRpcError as error:
+        _grpc_error(error)
+    return {
+        "hardware": _hardware_json(result.hardware),
+        "availability": result.availability,
+        # Vendor suggestions, filled only when nothing is available.
+        "alternatives": [
+            json_format.MessageToDict(a) for a in result.alternatives
+        ],
+        "alternativeLookupStatus": (
+            result.alternative_lookup_status
+            if result.HasField("alternative_lookup_status") else None
+        ),
+    }
+
+
+@app.get("/hardware/{hardware_id}/qr")
+async def hardware_qr(
+    request: Request,
+    hardware_id: str = Path(pattern=SERVICE_ID_PATTERN),
+    user: dict = Depends(_current_user),
+):
+    try:
+        result = await _hardware_stub(request).GetHardwareQr(
+            hardware_pb2.GetHardwareRequest(hardware_id=hardware_id), timeout=30
+        )
+    except grpc.aio.AioRpcError as error:
+        _grpc_error(error)
+    return Response(
+        content=result.png,
+        media_type=result.content_type or "image/png",
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
+@app.get("/projects/{project_id}/checkouts")
+async def project_checkouts(
+    request: Request,
+    project_id: str = Path(pattern=SERVICE_ID_PATTERN),
+    outstanding: bool = True,
+    user: dict = Depends(_current_user),
+):
+    await _require_member(request, project_id, user)
+    stub = _hardware_stub(request)
+    try:
+        items = await hardware_views.all_pages(
+            stub.ListCheckouts,
+            hardware_pb2.ListCheckoutsRequest,
+            project_id=_hardware_project_id(user, project_id),
+            outstanding=outstanding,
+        )
+    except grpc.aio.AioRpcError as error:
+        _grpc_error(error)
+    return {"items": [_checkout_json(x) for x in items]}
 
 
 @app.post("/hardware/check-out")
@@ -541,21 +704,21 @@ async def check_out(
     user: dict = Depends(_current_user),
 ):
     await _require_member(request, body.project_id, user)
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
     try:
-        await stub.CheckOut(
-            hardware_pb2.CheckOutRequest(
+        checkout = await _hardware_stub(request).CreateCheckout(
+            hardware_pb2.CreateCheckoutRequest(
                 hardware_id=body.hardware_id,
                 project_id=_hardware_project_id(user, body.project_id),
                 user_id=user["userId"],
                 quantity=body.quantity,
+                reason=f"Checked out through the website by {user['userId']}",
                 request_id=body.request_id,
             ),
             timeout=30,
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
-    return {"success": True}
+    return {"success": True, "checkout": _checkout_json(checkout)}
 
 
 @app.post("/hardware/check-in")
@@ -565,21 +728,21 @@ async def check_in(
     user: dict = Depends(_current_user),
 ):
     await _require_member(request, body.project_id, user)
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
     try:
-        await stub.CheckIn(
-            hardware_pb2.CheckInRequest(
-                hardware_id=body.hardware_id,
-                project_id=_hardware_project_id(user, body.project_id),
-                user_id=user["userId"],
-                quantity=body.quantity,
-                request_id=body.request_id,
-            ),
-            timeout=30,
+        await hardware_views.check_in(
+            _hardware_stub(request),
+            project_id=_hardware_project_id(user, body.project_id),
+            hardware_id=body.hardware_id,
+            quantity=body.quantity,
+            reason=f"Checked in through the website by {user['userId']}",
+            request_id=body.request_id,
         )
+    except hardware_views.NotEnoughHeld as error:
+        raise HTTPException(status_code=409, detail=str(error))
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
     return {"success": True}
+
 
 @app.get("/vendors")
 async def list_vendors(
@@ -614,12 +777,8 @@ async def vendor_records(
 
 @app.get("/dashboard/my-hardware")
 async def my_hardware(request: Request, user: dict = Depends(_current_user)):
-    stub = hardware_pb2_grpc.HardwareServiceStub(_channel(request))
     try:
-        result = await stub.GetUserHardware(
-            hardware_pb2.GetUserHardwareRequest(user_id=user["userId"]),
-            timeout=30,
-        )
+        result = await hardware_views.user_hardware(_hardware_stub(request), user["userId"])
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
     items = [
@@ -630,13 +789,19 @@ async def my_hardware(request: Request, user: dict = Depends(_current_user)):
             "quantity": x.quantity,
             "outstanding": x.outstanding,
         }
-        for x in result.items
+        for x in result
     ]
     categories = sorted(
         {x["category"].strip() for x in items if x["outstanding"] > 0 and x["category"].strip()},
         key=str.lower,
     )
     return {"categories": categories, "items": items}
+
+
+def _price_json(message):
+    # Keep false/zero values (e.g. "available": false); unset objects such as a missing
+    # price or the unknown "withinBudget" stay out, which the dashboard reads as "no data".
+    return json_format.MessageToDict(message, always_print_fields_with_no_presence=True)
 
 
 @app.post("/unit-price")
@@ -648,12 +813,12 @@ async def unit_price(
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
         result = await stub.GetUnitPrice(
-            projects_pb2.UnitPriceRequest(category=body.category),
+            projects_pb2.GetUnitPriceRequest(category=body.category),
             timeout=PROJECTS_TIMEOUT,
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
-    return json_format.MessageToDict(result)
+    return _price_json(result)
 
 
 @app.post("/department-spend")
@@ -665,12 +830,12 @@ async def department_spend(
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
         result = await stub.GetDepartmentSpend(
-            projects_pb2.DepartmentSpendRequest(keyword=body.keyword),
+            projects_pb2.GetDepartmentSpendRequest(keyword=body.keyword),
             timeout=PROJECTS_TIMEOUT,
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
-    return json_format.MessageToDict(result)
+    return _price_json(result)
 
 
 @app.post("/budget-context")
@@ -682,7 +847,7 @@ async def budget_context(
     stub = projects_pb2_grpc.ProjectsServiceStub(_channel(request))
     try:
         result = await stub.GetBudgetContext(
-            projects_pb2.BudgetContextRequest(
+            projects_pb2.GetBudgetContextRequest(
                 org_id=user["orgId"],
                 budget=body.budget,
                 items=[
@@ -694,4 +859,4 @@ async def budget_context(
         )
     except grpc.aio.AioRpcError as error:
         _grpc_error(error)
-    return json_format.MessageToDict(result)
+    return _price_json(result)

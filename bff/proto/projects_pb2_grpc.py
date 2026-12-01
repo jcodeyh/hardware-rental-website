@@ -3,7 +3,6 @@
 import grpc
 import warnings
 
-from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 from proto import projects_pb2 as proto_dot_projects__pb2
 
 GRPC_GENERATED_VERSION = '1.85.1'
@@ -36,44 +35,49 @@ class ProjectsServiceStub:
             channel: A grpc.Channel.
         """
         self.CreateProject = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/CreateProject',
+                '/projects.v1.ProjectsService/CreateProject',
                 request_serializer=proto_dot_projects__pb2.CreateProjectRequest.SerializeToString,
-                response_deserializer=proto_dot_projects__pb2.OperationResponse.FromString,
+                response_deserializer=proto_dot_projects__pb2.CreateProjectResponse.FromString,
                 _registered_method=True)
         self.JoinProject = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/JoinProject',
-                request_serializer=proto_dot_projects__pb2.ProjectMembershipRequest.SerializeToString,
-                response_deserializer=proto_dot_projects__pb2.OperationResponse.FromString,
+                '/projects.v1.ProjectsService/JoinProject',
+                request_serializer=proto_dot_projects__pb2.MembershipRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.MembershipResponse.FromString,
                 _registered_method=True)
         self.LeaveProject = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/LeaveProject',
-                request_serializer=proto_dot_projects__pb2.ProjectMembershipRequest.SerializeToString,
-                response_deserializer=proto_dot_projects__pb2.OperationResponse.FromString,
+                '/projects.v1.ProjectsService/LeaveProject',
+                request_serializer=proto_dot_projects__pb2.MembershipRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.MembershipResponse.FromString,
                 _registered_method=True)
         self.SearchProjects = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/SearchProjects',
+                '/projects.v1.ProjectsService/SearchProjects',
                 request_serializer=proto_dot_projects__pb2.SearchProjectsRequest.SerializeToString,
                 response_deserializer=proto_dot_projects__pb2.SearchProjectsResponse.FromString,
                 _registered_method=True)
         self.GetProject = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/GetProject',
+                '/projects.v1.ProjectsService/GetProject',
                 request_serializer=proto_dot_projects__pb2.GetProjectRequest.SerializeToString,
                 response_deserializer=proto_dot_projects__pb2.GetProjectResponse.FromString,
                 _registered_method=True)
-        self.GetBudgetContext = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/GetBudgetContext',
-                request_serializer=proto_dot_projects__pb2.BudgetContextRequest.SerializeToString,
-                response_deserializer=google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+        self.DeleteProject = channel.unary_unary(
+                '/projects.v1.ProjectsService/DeleteProject',
+                request_serializer=proto_dot_projects__pb2.DeleteProjectRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.DeleteProjectResponse.FromString,
                 _registered_method=True)
         self.GetUnitPrice = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/GetUnitPrice',
-                request_serializer=proto_dot_projects__pb2.UnitPriceRequest.SerializeToString,
-                response_deserializer=google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+                '/projects.v1.ProjectsService/GetUnitPrice',
+                request_serializer=proto_dot_projects__pb2.GetUnitPriceRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.GetUnitPriceResponse.FromString,
                 _registered_method=True)
         self.GetDepartmentSpend = channel.unary_unary(
-                '/bff.projects.v1.ProjectsService/GetDepartmentSpend',
-                request_serializer=proto_dot_projects__pb2.DepartmentSpendRequest.SerializeToString,
-                response_deserializer=google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+                '/projects.v1.ProjectsService/GetDepartmentSpend',
+                request_serializer=proto_dot_projects__pb2.GetDepartmentSpendRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.GetDepartmentSpendResponse.FromString,
+                _registered_method=True)
+        self.GetBudgetContext = channel.unary_unary(
+                '/projects.v1.ProjectsService/GetBudgetContext',
+                request_serializer=proto_dot_projects__pb2.GetBudgetContextRequest.SerializeToString,
+                response_deserializer=proto_dot_projects__pb2.GetBudgetContextResponse.FromString,
                 _registered_method=True)
 
 
@@ -81,7 +85,8 @@ class ProjectsServiceServicer:
     """Missing associated documentation comment in .proto file."""
 
     def CreateProject(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Projects (MongoDB Atlas)
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -110,19 +115,26 @@ class ProjectsServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetBudgetContext(self, request, context):
+    def DeleteProject(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def GetUnitPrice(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Price context (Azure SQL)
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def GetDepartmentSpend(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetBudgetContext(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -134,17 +146,17 @@ def add_ProjectsServiceServicer_to_server(servicer, server):
             'CreateProject': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateProject,
                     request_deserializer=proto_dot_projects__pb2.CreateProjectRequest.FromString,
-                    response_serializer=proto_dot_projects__pb2.OperationResponse.SerializeToString,
+                    response_serializer=proto_dot_projects__pb2.CreateProjectResponse.SerializeToString,
             ),
             'JoinProject': grpc.unary_unary_rpc_method_handler(
                     servicer.JoinProject,
-                    request_deserializer=proto_dot_projects__pb2.ProjectMembershipRequest.FromString,
-                    response_serializer=proto_dot_projects__pb2.OperationResponse.SerializeToString,
+                    request_deserializer=proto_dot_projects__pb2.MembershipRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.MembershipResponse.SerializeToString,
             ),
             'LeaveProject': grpc.unary_unary_rpc_method_handler(
                     servicer.LeaveProject,
-                    request_deserializer=proto_dot_projects__pb2.ProjectMembershipRequest.FromString,
-                    response_serializer=proto_dot_projects__pb2.OperationResponse.SerializeToString,
+                    request_deserializer=proto_dot_projects__pb2.MembershipRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.MembershipResponse.SerializeToString,
             ),
             'SearchProjects': grpc.unary_unary_rpc_method_handler(
                     servicer.SearchProjects,
@@ -156,26 +168,31 @@ def add_ProjectsServiceServicer_to_server(servicer, server):
                     request_deserializer=proto_dot_projects__pb2.GetProjectRequest.FromString,
                     response_serializer=proto_dot_projects__pb2.GetProjectResponse.SerializeToString,
             ),
-            'GetBudgetContext': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetBudgetContext,
-                    request_deserializer=proto_dot_projects__pb2.BudgetContextRequest.FromString,
-                    response_serializer=google_dot_protobuf_dot_struct__pb2.Struct.SerializeToString,
+            'DeleteProject': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteProject,
+                    request_deserializer=proto_dot_projects__pb2.DeleteProjectRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.DeleteProjectResponse.SerializeToString,
             ),
             'GetUnitPrice': grpc.unary_unary_rpc_method_handler(
                     servicer.GetUnitPrice,
-                    request_deserializer=proto_dot_projects__pb2.UnitPriceRequest.FromString,
-                    response_serializer=google_dot_protobuf_dot_struct__pb2.Struct.SerializeToString,
+                    request_deserializer=proto_dot_projects__pb2.GetUnitPriceRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.GetUnitPriceResponse.SerializeToString,
             ),
             'GetDepartmentSpend': grpc.unary_unary_rpc_method_handler(
                     servicer.GetDepartmentSpend,
-                    request_deserializer=proto_dot_projects__pb2.DepartmentSpendRequest.FromString,
-                    response_serializer=google_dot_protobuf_dot_struct__pb2.Struct.SerializeToString,
+                    request_deserializer=proto_dot_projects__pb2.GetDepartmentSpendRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.GetDepartmentSpendResponse.SerializeToString,
+            ),
+            'GetBudgetContext': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetBudgetContext,
+                    request_deserializer=proto_dot_projects__pb2.GetBudgetContextRequest.FromString,
+                    response_serializer=proto_dot_projects__pb2.GetBudgetContextResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'bff.projects.v1.ProjectsService', rpc_method_handlers)
+            'projects.v1.ProjectsService', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
-    server.add_registered_method_handlers('bff.projects.v1.ProjectsService', rpc_method_handlers)
+    server.add_registered_method_handlers('projects.v1.ProjectsService', rpc_method_handlers)
 
 
  # This class is part of an EXPERIMENTAL API.
@@ -196,9 +213,9 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/CreateProject',
+            '/projects.v1.ProjectsService/CreateProject',
             proto_dot_projects__pb2.CreateProjectRequest.SerializeToString,
-            proto_dot_projects__pb2.OperationResponse.FromString,
+            proto_dot_projects__pb2.CreateProjectResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -223,9 +240,9 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/JoinProject',
-            proto_dot_projects__pb2.ProjectMembershipRequest.SerializeToString,
-            proto_dot_projects__pb2.OperationResponse.FromString,
+            '/projects.v1.ProjectsService/JoinProject',
+            proto_dot_projects__pb2.MembershipRequest.SerializeToString,
+            proto_dot_projects__pb2.MembershipResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -250,9 +267,9 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/LeaveProject',
-            proto_dot_projects__pb2.ProjectMembershipRequest.SerializeToString,
-            proto_dot_projects__pb2.OperationResponse.FromString,
+            '/projects.v1.ProjectsService/LeaveProject',
+            proto_dot_projects__pb2.MembershipRequest.SerializeToString,
+            proto_dot_projects__pb2.MembershipResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -277,7 +294,7 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/SearchProjects',
+            '/projects.v1.ProjectsService/SearchProjects',
             proto_dot_projects__pb2.SearchProjectsRequest.SerializeToString,
             proto_dot_projects__pb2.SearchProjectsResponse.FromString,
             options,
@@ -304,7 +321,7 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/GetProject',
+            '/projects.v1.ProjectsService/GetProject',
             proto_dot_projects__pb2.GetProjectRequest.SerializeToString,
             proto_dot_projects__pb2.GetProjectResponse.FromString,
             options,
@@ -318,7 +335,7 @@ class ProjectsService:
             _registered_method=True)
 
     @staticmethod
-    def GetBudgetContext(request,
+    def DeleteProject(request,
             target,
             options=(),
             channel_credentials=None,
@@ -331,9 +348,9 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/GetBudgetContext',
-            proto_dot_projects__pb2.BudgetContextRequest.SerializeToString,
-            google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+            '/projects.v1.ProjectsService/DeleteProject',
+            proto_dot_projects__pb2.DeleteProjectRequest.SerializeToString,
+            proto_dot_projects__pb2.DeleteProjectResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -358,9 +375,9 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/GetUnitPrice',
-            proto_dot_projects__pb2.UnitPriceRequest.SerializeToString,
-            google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+            '/projects.v1.ProjectsService/GetUnitPrice',
+            proto_dot_projects__pb2.GetUnitPriceRequest.SerializeToString,
+            proto_dot_projects__pb2.GetUnitPriceResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -385,9 +402,36 @@ class ProjectsService:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/bff.projects.v1.ProjectsService/GetDepartmentSpend',
-            proto_dot_projects__pb2.DepartmentSpendRequest.SerializeToString,
-            google_dot_protobuf_dot_struct__pb2.Struct.FromString,
+            '/projects.v1.ProjectsService/GetDepartmentSpend',
+            proto_dot_projects__pb2.GetDepartmentSpendRequest.SerializeToString,
+            proto_dot_projects__pb2.GetDepartmentSpendResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetBudgetContext(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/projects.v1.ProjectsService/GetBudgetContext',
+            proto_dot_projects__pb2.GetBudgetContextRequest.SerializeToString,
+            proto_dot_projects__pb2.GetBudgetContextResponse.FromString,
             options,
             channel_credentials,
             insecure,
