@@ -1,4 +1,3 @@
-
 from typing import Any
 from urllib.parse import quote
 
@@ -53,6 +52,12 @@ class ProjectsRestClient:
     async def leave_project(self, data: dict) -> dict:
         return await self._request(
             "POST", "projects/leave_project", json=data
+        )
+
+    async def delete_project(self, data: dict) -> dict:
+        # Follows the create/join/leave naming; confirm the path with the Projects team.
+        return await self._request(
+            "POST", "projects/delete_project", json=data
         )
 
     async def search_projects(self, filters: dict) -> dict:

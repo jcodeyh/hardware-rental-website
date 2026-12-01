@@ -1,4 +1,3 @@
-
 import asyncio
 import logging
 
@@ -6,11 +5,11 @@ import grpc
 
 from app.core.config import get_settings
 from app.modules.hardware.grpc_client import HardwareGrpcClient
-from app.modules.hardware.grpc_service import HardwareService
+from app.modules.hardware.grpc_service import add_hardware_services
 from app.modules.projects.grpc_client import ProjectsGrpcClient
 from app.modules.projects.grpc_service import ProjectsService
 from app.modules.projects.rest_client import ProjectsRestClient
-from proto import hardware_pb2_grpc, projects_pb2_grpc
+from proto import projects_pb2_grpc
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +66,9 @@ async def start_grpc_runtime():
             )
             clients.append(hardware_client)
 
-            hardware_pb2_grpc.add_HardwareServiceServicer_to_server(
-                HardwareService(hardware_client),
-                server,
-            )
+            add_hardware_services(server, hardware_client)
             logger.info(
-                "HardwareService: %s",
+                "HardwareService, AuthService, OpsService: %s",
                 settings.hardware_grpc_target,
             )
         else:

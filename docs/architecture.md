@@ -84,7 +84,7 @@ flowchart TB
     portals -->|REST| adf
 ```
 
-Inside the BFF there are two layers. The HTTP layer ([bff/app/http_api.py](../bff/app/http_api.py)) validates input and holds the session. It calls the BFF's own gRPC services ([bff/proto/projects.proto](../bff/proto/projects.proto), [bff/proto/hardware.proto](../bff/proto/hardware.proto)) on `127.0.0.1:50051`. Those services translate to each team's contract and call the team's server. The gRPC layer is the stable contract; the HTTP layer exists because browsers need JSON.
+Inside the BFF there are two layers. The HTTP layer ([bff/app/http_api.py](../bff/app/http_api.py)) validates input and holds the session. It calls the BFF's own gRPC services on `127.0.0.1:50051`. `ProjectsService` ([bff/proto/projects.proto](../bff/proto/projects.proto)) translates to the Projects team's gRPC or REST API. `HardwareService`, `AuthService` and `OpsService` ([bff/proto/hardware.proto](../bff/proto/hardware.proto)) serve the Hardware team's contract as is and forward every call, adding our team credentials. Website-only views that need several Hardware calls (a project's reserved hardware, a user's hardware, check-in across several checkouts) are composed in [bff/app/modules/hardware/website.py](../bff/app/modules/hardware/website.py). The gRPC layer is the stable contract; the HTTP layer exists because browsers need JSON.
 
 ```mermaid
 flowchart LR
@@ -156,14 +156,12 @@ Errors are always `{"error": "<message>"}` with a meaningful status code.
 
 | Proto | Package | Owner | Role |
 |---|---|---|---|
-| [bff/proto/projects.proto](../bff/proto/projects.proto) | `bff.projects.v1` | Us | The BFF's own Projects API |
-| [bff/proto/hardware.proto](../bff/proto/hardware.proto) | `bff.hardware.v1` | Us | The BFF's own Hardware API |
+| [bff/proto/projects.proto](../bff/proto/projects.proto) | `projects.v1` | Project team | Served by the BFF and consumed from the Projects team (same contract) |
+| [bff/proto/hardware.proto](../bff/proto/hardware.proto) | `hardware.v1` | Hardware team | Served by the BFF and consumed from the Hardware team (same contract) |
 | [bff/proto/users.proto](../bff/proto/users.proto) | `users.v1` | User team | Consumed |
 | [bff/proto/vendors.proto](../bff/proto/vendors.proto) | `vendors.v1` | User team | Consumed |
-| [bff/proto/upstream/projects.proto](../bff/proto/upstream/projects.proto) | `projects.v1` | Project team | Consumed |
-| [bff/proto/upstream/hardware.proto](../bff/proto/upstream/hardware.proto) | `hardware.v1` | Hardware team | Consumed |
 
-The other teams' files are copied in unchanged. CI regenerates the Python stubs from every `.proto` and fails if the committed stubs differ.
+The other teams' files are copied in unchanged, and the BFF uses each one on both sides: it serves the contract to the HTTP bridge and calls the team's server with it. There is no separate `upstream/` copy, because two files with the same package would clash. CI regenerates the Python stubs from every `.proto` and fails if the committed stubs differ.
 
 ## 6. Error handling
 

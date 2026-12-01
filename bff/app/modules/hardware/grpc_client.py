@@ -3,14 +3,19 @@ import base64
 
 import grpc
 
-from proto.upstream import hardware_pb2 as pb
-from proto.upstream import hardware_pb2_grpc as pb_grpc
+from proto import hardware_pb2_grpc as pb_grpc
 
-PAGE_SIZE = 100
-MAX_PAGES = 50
+# Metadata a caller may send that the Hardware team's server understands.
+FORWARDED_METADATA = ("idempotency-key",)
 
 
 class HardwareGrpcClient:
+    """Calls the Hardware team's server (hardware.v1).
+
+    HardwareService calls carry our team's Basic credentials. AuthService calls carry
+    the caller's own `authorization` entry (a Bearer token), and OpsService needs none.
+    """
+
     def __init__(
         self,
         target: str,
@@ -33,108 +38,41 @@ class HardwareGrpcClient:
             self.channel = grpc.aio.insecure_channel(target)
 
         token = base64.b64encode(f"{team}:{code}".encode()).decode()
-        self.metadata = (("authorization", f"Basic {token}"),)
+        self.team_metadata = (("authorization", f"Basic {token}"),)
         self.timeout = timeout
-        self.stub = pb_grpc.HardwareServiceStub(self.channel)
+        self.stubs = {
+            "HardwareService": pb_grpc.HardwareServiceStub(self.channel),
+            "AuthService": pb_grpc.AuthServiceStub(self.channel),
+            "OpsService": pb_grpc.OpsServiceStub(self.channel),
+        }
 
-    async def _call(self, method, request, retry_unavailable=True):
+    async def call(self, service: str, method: str, request, metadata=()):
+        """Send `request` unchanged to `service.method` upstream and return the response."""
+        stub_method = getattr(self.stubs[service], method)
+        if service == "HardwareService":
+            metadata = (*self.team_metadata, *metadata)
         try:
-            return await method(request, metadata=self.metadata, timeout=self.timeout)
+            return await stub_method(request, metadata=metadata, timeout=self.timeout)
         except grpc.aio.AioRpcError as error:
-            if not retry_unavailable or error.code() != grpc.StatusCode.UNAVAILABLE:
+            if error.code() != grpc.StatusCode.UNAVAILABLE or not _safe_to_resend(
+                service, method, request, metadata
+            ):
                 raise
+        # The contract says: on UNAVAILABLE, resend the same request_id.
         await asyncio.sleep(0.5)
-        return await method(request, metadata=self.metadata, timeout=self.timeout)
-
-    async def _all_pages(self, method, request_type, **fields):
-        items = []
-        for page in range(1, MAX_PAGES + 1):
-            result = await self._call(method, request_type(page=page, size=PAGE_SIZE, **fields))
-            items.extend(result.items)
-            if not result.items or len(items) >= result.total:
-                break
-        return items
-
-    async def list_hardware(self, page=1, size=20, category="", status=""):
-        request = pb.ListHardwareRequest(page=page, size=size)
-        if category:
-            request.category = category
-        if status:
-            request.status = status
-        return await self._call(self.stub.ListHardware, request)
-
-    async def get_hardware(self, hardware_id):
-        return await self._call(
-            self.stub.GetHardware, pb.GetHardwareRequest(hardware_id=hardware_id)
-        )
-
-    async def get_many(self, hardware_ids):
-        unique = list(dict.fromkeys(hardware_ids))
-        results = await asyncio.gather(
-            *[self.get_hardware(hardware_id) for hardware_id in unique],
-            return_exceptions=True,
-        )
-        found = {}
-        for hardware_id, result in zip(unique, results):
-            if isinstance(result, grpc.aio.AioRpcError):
-                if result.code() != grpc.StatusCode.NOT_FOUND:
-                    raise result
-                continue
-            if isinstance(result, BaseException):
-                raise result
-            found[hardware_id] = result
-        return found
-
-    async def list_allocations(self, project_id):
-        return await self._all_pages(
-            self.stub.ListAllocations, pb.ListAllocationsRequest, project_id=project_id
-        )
-
-    async def list_checkouts(self, project_id="", hardware_id="", user_id="", outstanding=True):
-        filters = {"project_id": project_id, "hardware_id": hardware_id, "user_id": user_id}
-        return await self._all_pages(
-            self.stub.ListCheckouts,
-            pb.ListCheckoutsRequest,
-            outstanding=outstanding,
-            **{key: value for key, value in filters.items() if value},
-        )
-
-    async def allocate(self, hardware_id, project_id, quantity, reason, request_id):
-        return await self._call(
-            self.stub.AllocateHardware,
-            pb.AllocateHardwareRequest(
-                hardware_id=hardware_id,
-                project_id=project_id,
-                quantity=quantity,
-                reason=reason,
-                request_id=request_id,
-            ),
-        )
-
-    async def create_checkout(self, hardware_id, project_id, user_id, quantity, reason, request_id):
-        return await self._call(
-            self.stub.CreateCheckout,
-            pb.CreateCheckoutRequest(
-                hardware_id=hardware_id,
-                project_id=project_id,
-                user_id=user_id,
-                quantity=quantity,
-                reason=reason,
-                request_id=request_id,
-            ),
-        )
-
-    async def return_checkout(self, checkout_id, quantity, reason, request_id):
-        return await self._call(
-            self.stub.ReturnCheckout,
-            pb.ReturnCheckoutRequest(
-                checkout_id=checkout_id,
-                quantity=quantity,
-                reason=reason,
-                request_id=request_id,
-            ),
-        )
+        return await stub_method(request, metadata=metadata, timeout=self.timeout)
 
     async def close(self):
         await self.channel.close()
 
+
+def _safe_to_resend(service, method, request, metadata):
+    if service == "AuthService":
+        # A resent Login could count twice towards the sign-in lockout.
+        return method in ("GetAuthMethods", "Me")
+    if method.startswith(("List", "Get")) or service == "OpsService":
+        return True
+    has_request_id = "request_id" in request.DESCRIPTOR.fields_by_name and request.HasField(
+        "request_id"
+    )
+    return has_request_id or any(key == "idempotency-key" for key, _ in metadata)

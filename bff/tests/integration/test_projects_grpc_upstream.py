@@ -6,8 +6,8 @@ from app.modules.projects.grpc_client import ProjectsGrpcClient
 from app.modules.projects.grpc_service import ProjectsService
 from proto import projects_pb2 as pb
 from proto import projects_pb2_grpc as pb_grpc
-from proto.upstream import projects_pb2 as upb
-from proto.upstream import projects_pb2_grpc as upb_grpc
+from proto import projects_pb2 as upb
+from proto import projects_pb2_grpc as upb_grpc
 
 
 class FakeProjectsUpstream(upb_grpc.ProjectsServiceServicer):
@@ -143,7 +143,7 @@ async def test_project_lifecycle_through_upstream_grpc(bff):
     assert created.success
 
     joined = await stub.JoinProject(
-        pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
+        pb.MembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
     )
     assert joined.success
 
@@ -161,7 +161,7 @@ async def test_project_lifecycle_through_upstream_grpc(bff):
     assert [(h.hardware_id, h.allocation) for h in info.hardware_list] == [("HW001", 2)]
 
     left = await stub.LeaveProject(
-        pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
+        pb.MembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
     )
     assert left.success
 
@@ -177,12 +177,12 @@ async def test_project_lifecycle_through_upstream_grpc(bff):
         ),
         (
             lambda stub: stub.LeaveProject(
-                pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_carol")
+                pb.MembershipRequest(project_id="P001", org_id="AUS", user_id="u_carol")
             ),
             grpc.StatusCode.FAILED_PRECONDITION,
         ),
         (
-            lambda stub: stub.GetDepartmentSpend(pb.DepartmentSpendRequest(keyword="laptop")),
+            lambda stub: stub.GetDepartmentSpend(pb.GetDepartmentSpendRequest(keyword="laptop")),
             grpc.StatusCode.UNAVAILABLE,
         ),
     ],
@@ -202,19 +202,21 @@ async def test_upstream_status_codes_pass_through(bff, call, code):
 async def test_unit_price_returns_upstream_fields(bff):
     _, stub = bff
 
-    result = await stub.GetUnitPrice(pb.UnitPriceRequest(category="Laptops"))
+    result = await stub.GetUnitPrice(pb.GetUnitPriceRequest(category="Laptops"))
 
-    assert result["category"] == "Laptops"
-    assert result["austin"]["available"] is True
-    assert result["austin"]["stats"]["median"] == 443
-    assert result["dallas"]["available"] is False
+    assert result.category == "Laptops"
+    assert result.austin.available is True
+    assert result.austin.stats.median == 443
+    assert result.austin.stats.purchases == 3585
+    assert result.dallas.available is False
+    assert not result.dallas.HasField("stats")
 
 
 @pytest.mark.asyncio
 async def test_budget_context_reaches_upstream_with_org_budget_and_items(bff):
     _, stub = bff
 
-    result = await stub.GetBudgetContext(pb.BudgetContextRequest(
+    result = await stub.GetBudgetContext(pb.GetBudgetContextRequest(
         org_id="AUS",
         budget=2500,
         items=[
@@ -223,9 +225,10 @@ async def test_budget_context_reaches_upstream_with_org_budget_and_items(bff):
         ],
     ))
 
-    assert result["orgId"] == "AUS"
-    assert result["budget"] == 2500
-    assert result["unpricedItems"] == 2
+    assert result.org_id == "AUS"
+    assert result.budget == 2500
+    assert result.unpriced_items == 2
+    assert not result.HasField("within_budget")
 
 
 @pytest.mark.asyncio
@@ -244,7 +247,7 @@ async def test_search_sends_only_the_filters_that_were_set(bff):
 async def test_upstream_refusal_in_the_response_body_is_reported(bff):
     fake, stub = bff
     fake.refusal = "Budget exceeds the agency limit"
-    membership = pb.ProjectMembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
+    membership = pb.MembershipRequest(project_id="P001", org_id="AUS", user_id="u_bob")
 
     for result in (
         await _create(stub),

@@ -6,11 +6,11 @@ import pytest_asyncio
 from app import http_api
 from app.http_api import app
 from app.modules.hardware.grpc_client import HardwareGrpcClient
-from app.modules.hardware.grpc_service import HardwareService
+from app.modules.hardware.grpc_service import add_hardware_services
 from app.modules.projects.grpc_service import ProjectsService
 from app.modules.users.grpc_client import UsersGrpcClient
 from app.modules.vendors.grpc_client import VendorsGrpcClient
-from proto import hardware_pb2_grpc, projects_pb2_grpc, users_pb2_grpc, vendors_pb2_grpc
+from proto import hardware_pb2, projects_pb2_grpc, users_pb2_grpc, vendors_pb2_grpc
 from tests.fakes.hardware_upstream import CODE, TEAM, start_fake_hardware
 from tests.fakes.users_grpc import VALID_CODE, FakeUsersService
 from tests.fakes.vendors_grpc import FakeVendorsService
@@ -21,6 +21,7 @@ class FakeProjects:
         self.created = []
         self.joined = []
         self.left = []
+        self.deleted = []
         self.searches = []
         self.budget_requests = []
         self.budget_response = None
@@ -57,6 +58,10 @@ class FakeProjects:
     async def leave_project(self, data):
         self.left.append(data)
         return {"success": True, "errorMessage": ""}
+
+    async def delete_project(self, data):
+        self.deleted.append(data)
+        return {"success": True}
 
     async def get_unit_price(self, category):
         return {"category": category, "austin": {"available": True, "stats": {"median": 443.0}}}
@@ -131,10 +136,12 @@ async def _start_bff():
 
 
 async def _wire(server, upstream, hardware_client):
-    await hardware_client.allocate("hw1", "AUS:P_OWN", 5, "seed", "seed-1")
+    await hardware_client.call("HardwareService", "AllocateHardware", hardware_pb2.AllocateHardwareRequest(
+        hardware_id="hw1", project_id="AUS:P_OWN", quantity=5, reason="seed", request_id="seed-1",
+    ))
     projects = FakeProjects()
     projects_pb2_grpc.add_ProjectsServiceServicer_to_server(ProjectsService(projects), server)
-    hardware_pb2_grpc.add_HardwareServiceServicer_to_server(HardwareService(hardware_client), server)
+    add_hardware_services(server, hardware_client)
     port = server.add_insecure_port("127.0.0.1:0")
     await server.start()
     app.state.grpc_channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
@@ -292,7 +299,7 @@ async def test_identity_comes_from_session_not_body(bff):
     client, projects, _ = bff
     await _log_in(client)
     created = await client.post("/projects", json={
-        "projectId": "P_NEW", "projectName": "New", "budget": 5,
+        "projectId": "P_NEW", "projectName": "New", "projectDesc": "d", "budget": 5,
         "creatorId": "u_forged", "orgId": "DAL",
     })
     assert created.status_code == 200
@@ -311,7 +318,7 @@ async def test_create_project_sends_allocation_and_reserves_hardware(bff):
     client, projects, upstream = bff
     await _log_in(client)
     body = {
-        "projectId": "P_NEW", "projectName": "New", "budget": 5,
+        "projectId": "P_NEW", "projectName": "New", "projectDesc": "d", "budget": 5,
         "hardwareList": [{"hardwareId": "hw2", "allocation": 3}, {"hardwareId": "hw1", "capacity": 2}],
     }
     created = await client.post("/projects", json=body)
@@ -335,7 +342,7 @@ async def test_create_project_reports_hardware_it_could_not_reserve(bff):
     client, _, _ = bff
     await _log_in(client)
     created = await client.post("/projects", json={
-        "projectId": "P_BIG", "projectName": "Big", "budget": 5,
+        "projectId": "P_BIG", "projectName": "Big", "projectDesc": "d", "budget": 5,
         "hardwareList": [{"hardwareId": "hw2", "allocation": 99}, {"hardwareId": "nope", "allocation": 1}],
     })
     assert created.status_code == 200
@@ -383,7 +390,7 @@ async def test_my_projects_filters_by_membership_and_names_hardware(bff):
         "projectId": "P_OWN", "hardwareId": "hw1", "quantity": 4, "requestId": "req-1",
     })
     response = await client.get("/projects/mine")
-    assert projects.searches[-1] == {"orgId": "AUS"}
+    assert projects.searches[-1] == {"orgId": "AUS", "userId": "u_maria"}
     mine = response.json()["projects"]
     assert [p["projectId"] for p in mine] == ["P_OWN"]
     assert mine[0]["hardware"] == {"Monitor": 4}
@@ -474,7 +481,7 @@ async def test_my_hardware_lists_only_categories_currently_held(bff):
     await _log_in(client)
     assert (await client.get("/dashboard/my-hardware")).json() == {"categories": [], "items": []}
     await client.post("/projects", json={
-        "projectId": "P_OWN2", "projectName": "Two", "budget": 1,
+        "projectId": "P_OWN2", "projectName": "Two", "projectDesc": "d", "budget": 1,
         "hardwareList": [{"hardwareId": "hw2", "allocation": 2}],
     })
     upstream.state.allocations["hw2:AUS:P_OWN"] = upstream.state.allocations.pop("hw2:AUS:P_OWN2")
@@ -510,9 +517,10 @@ async def test_budget_context_uses_session_org_and_passes_answer_through(bff):
         "items": [{"description": "LIGHTS, EMERGENCY", "quantity": 20}, {"description": "unicorn", "quantity": 1}],
     }
     body = response.json()
-    assert body["withinBudget"] is None
+    assert "withinBudget" not in body
     assert body["unpricedItems"] == 1
-    assert body["items"][1]["estimatedCost"] == "not available"
+    assert body["items"][1]["priced"] is False
+    assert "estimatedCost" not in body["items"][1]
     assert body["totalEstimate"]["typical"] == 2900.0
 
     assert (await client.post("/budget-context", json={"budget": 1, "items": []})).status_code == 422
@@ -542,7 +550,7 @@ async def test_wrong_hardware_team_code_is_not_a_user_login_error():
     upstream, upstream_server, target = await start_fake_hardware()
     client = HardwareGrpcClient(target, TEAM, "wrong-code", timeout=5, use_tls=False)
     server = grpc.aio.server()
-    hardware_pb2_grpc.add_HardwareServiceServicer_to_server(HardwareService(client), server)
+    add_hardware_services(server, client)
     port = server.add_insecure_port("127.0.0.1:0")
     await server.start()
     app.state.grpc_channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
@@ -647,7 +655,9 @@ async def test_leave_project_uses_session_identity(bff):
     })
     assert left.status_code == 200
     assert left.json() == {"success": True}
-    assert projects.left == [{"projectId": "P_OWN", "orgId": "AUS", "userId": "u_maria"}]
+    assert projects.left == [
+        {"projectId": "P_OWN", "orgId": "AUS", "userId": "u_maria", "userName": "maria"}
+    ]
     assert (await client.post("/projects/leave", json={"projectId": ""})).status_code == 422
 
 
@@ -697,6 +707,7 @@ async def test_create_project_rejects_invalid_input(bff):
         {"projectId": "P_NEW", "projectName": "New", "budget": 5,
          "hardwareList": [{"hardwareId": "hw1", "allocation": 0}]},
         {"projectName": "New", "budget": 5},
+        {"projectId": "P_NEW", "projectName": "New", "budget": 5},
     ):
         assert (await client.post("/projects", json=body)).status_code == 422
     assert projects.created == []
@@ -724,7 +735,7 @@ async def test_projects_upstream_failures_reach_every_projects_route(bff, error,
     ):
         setattr(projects, name, _raises(error))
     responses = [
-        await client.post("/projects", json={"projectId": "P_NEW", "projectName": "New", "budget": 5}),
+        await client.post("/projects", json={"projectId": "P_NEW", "projectName": "New", "projectDesc": "d", "budget": 5}),
         await client.post("/projects/join", json={"projectId": "P_OTHER"}),
         await client.post("/projects/leave", json={"projectId": "P_OWN"}),
         await client.get("/projects"),
@@ -768,10 +779,13 @@ async def test_unit_price_and_department_spend_pass_answers_through(bff):
     await _log_in(client)
     price = await client.post("/unit-price", json={"category": "Laptops"})
     assert price.status_code == 200
-    assert price.json() == {"category": "Laptops", "austin": {"available": True, "stats": {"median": 443.0}}}
+    assert price.json()["austin"]["available"] is True
+    assert price.json()["austin"]["stats"]["median"] == 443.0
+    assert price.json()["dallas"] == {"available": False}
     spend = await client.post("/department-spend", json={"keyword": "laptop"})
     assert spend.status_code == 200
-    assert spend.json()["departments"] == [{"name": "Public Works", "total": 1200.5}]
+    assert spend.json()["keyword"] == "laptop"
+    assert spend.json()["texas"] == {"available": False}
 
     assert (await client.post("/unit-price", json={"category": ""})).status_code == 422
     assert (await client.post("/department-spend", json={"keyword": "ab"})).status_code == 422
@@ -815,3 +829,78 @@ async def test_project_ids_can_skip_the_org_prefix(bff, monkeypatch):
     monkeypatch.setattr(http_api.settings, "hardware_project_id_org_prefix", False)
     assert (await client.get("/projects/P_OWN")).status_code == 200
     assert _calls(upstream, "ListAllocations")[-1].project_id == "P_OWN"
+
+
+@pytest.mark.asyncio
+async def test_hardware_qr_returns_the_png(bff):
+    client, _, upstream = bff
+    assert (await client.get("/hardware/hw1/qr")).status_code == 401
+    await _log_in(client)
+    response = await client.get("/hardware/hw1/qr")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG")
+    assert _calls(upstream, "GetHardwareQr")[0].hardware_id == "hw1"
+    assert (await client.get("/hardware/unknown/qr")).status_code == 404
+    assert (await client.get("/hardware/bad id!/qr")).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_hardware_detail_and_availability(bff):
+    client, _, _ = bff
+    await _log_in(client)
+    detail = await client.get("/hardware/hw1")
+    assert detail.status_code == 200
+    assert detail.json()["unallocated"] == 5
+    availability = await client.get("/hardware/hw1/availability")
+    assert availability.json()["availability"] == "available"
+    assert availability.json()["alternatives"] == []
+    assert availability.json()["alternativeLookupStatus"] is None
+
+
+@pytest.mark.asyncio
+async def test_delete_project_is_for_the_creator_only(bff):
+    client, projects, upstream = bff
+    await _log_in(client)
+    other = await client.delete("/projects/P_OTHER")
+    assert other.status_code == 403
+    assert projects.deleted == []
+
+    response = await client.delete("/projects/P_OWN")
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "warnings": []}
+    assert projects.deleted == [{"projectId": "P_OWN", "orgId": "AUS", "userId": "u_maria"}]
+    # Nothing was checked out, so the whole reservation went back to the pool.
+    assert upstream.state.hardware["hw1"].reserved == 0
+
+
+@pytest.mark.asyncio
+async def test_delete_project_keeps_checked_out_units_reserved(bff):
+    client, _, upstream = bff
+    await _log_in(client)
+    await client.post("/hardware/check-out", json={
+        "projectId": "P_OWN", "hardwareId": "hw1", "quantity": 2, "requestId": "req-1",
+    })
+    response = await client.delete("/projects/P_OWN")
+    assert response.json()["warnings"] == []
+    assert upstream.state.hardware["hw1"].reserved == 2
+
+
+@pytest.mark.asyncio
+async def test_check_in_spreads_over_several_checkouts(bff):
+    client, _, upstream = bff
+    await _log_in(client)
+    for n in (1, 2):
+        await client.post("/hardware/check-out", json={
+            "projectId": "P_OWN", "hardwareId": "hw1", "quantity": 2, "requestId": f"out-{n}",
+        })
+    response = await client.post("/hardware/check-in", json={
+        "projectId": "P_OWN", "hardwareId": "hw1", "quantity": 3, "requestId": "in-1",
+    })
+    assert response.status_code == 200
+    assert upstream.state.hardware["hw1"].out == 1
+    too_many = await client.post("/hardware/check-in", json={
+        "projectId": "P_OWN", "hardwareId": "hw1", "quantity": 5, "requestId": "in-2",
+    })
+    assert too_many.status_code == 409
+    assert "only holds 1" in too_many.json()["error"]
