@@ -115,4 +115,18 @@ class AuthService {
   }
 }
 
+ getHardwareQr(hardwareId) {
+    const path = URLs.getHardwareQr.replace(
+      "{hardwareId}",
+      encodeURIComponent(hardwareId)
+    );
+
+    return this.send(path, "GET", undefined, "blob");
+  }
+
+
+add this in url.js in the end:
+
+"getHardwareQr"  : "/hardware/{hardwareId}/qr"
+
 export default new AuthService();
