@@ -16,6 +16,7 @@ const URLs = {
   "checkIn"         : "/hardware/check-in",
 
   "myHardware"      : "/dashboard/my-hardware",
+  "getHardwareQr"  : "/hardware/{hardwareId}/qr"
 };
 
 export default URLs;

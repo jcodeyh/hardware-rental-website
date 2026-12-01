@@ -113,6 +113,15 @@ class AuthService {
   getMyHardware() {
     return this.send(URLs.myHardware);
   }
+
+ getHardwareQr(hardwareId) {
+    const path = URLs.getHardwareQr.replace(
+      "{hardwareId}",
+      encodeURIComponent(hardwareId)
+    );
+
+    return this.send(path, "GET", undefined, "blob");
+  }
 }
 
 export default new AuthService();
