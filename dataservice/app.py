@@ -1,13 +1,3 @@
-"""Dashboard data service (requirements section 9).
-
-MINIMAL VERSION FOR THE TUESDAY VERTICAL SLICE -- Atenea owns this service;
-written to the section 9 contract so the slice can run. Please review.
-
-Endpoints (served both with and without the /api/data prefix, because the
-gateway strips the prefix -- section 10.2 -- but local dev may not):
-  GET /api/data/governments
-  GET /api/data/governments/<government>/summary?from=YYYY-MM-DD&to=YYYY-MM-DD&match=laptop,monitor
-"""
 import logging
 import re
 import time

@@ -55,7 +55,6 @@ class ProjectsRestClient:
         )
 
     async def delete_project(self, data: dict) -> dict:
-        # Follows the create/join/leave naming; confirm the path with the Projects team.
         return await self._request(
             "POST", "projects/delete_project", json=data
         )

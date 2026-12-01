@@ -1,4 +1,3 @@
-"""The BFF serves hardware.v1 as is and adds website routes on top (QR, availability, delete)."""
 import grpc
 import pytest
 import pytest_asyncio

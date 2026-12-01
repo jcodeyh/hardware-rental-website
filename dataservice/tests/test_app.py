@@ -62,7 +62,6 @@ def test_summary_shape_and_price_rules(client, repo):
     assert body["topCategories"][1]["totalAmount"] == "not available"
     laptops, asphalt = body["typicalPrices"]
     assert (laptops["median"], laptops["low"], laptops["high"]) == (912.0, 780.0, 1150.13)
-    # fewer than 3 purchases -> not available
     assert (asphalt["median"], asphalt["low"], asphalt["high"]) == ("not available",) * 3
     assert body["topVendors"][0]["totalAmount"] == 245000.0
     assert body["message"] == ""

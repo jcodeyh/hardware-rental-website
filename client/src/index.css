@@ -62,7 +62,7 @@ button {
 }
 
 button:hover {
-  /* background: #393333; */
+
   cursor: pointer;
 }
 
@@ -74,7 +74,7 @@ button.secondary {
 button:disabled,
 button.disabled {
   cursor: not-allowed;
-  opacity: 0.6; /* optional: makes the button look faded */
+  opacity: 0.6;
 }
 
 button.secondary:hover {
@@ -171,8 +171,6 @@ select#agencyCode {
   white-space: nowrap;
 }
 
-/* ADDED FOR BETTER UI */
-/* Add Project modal */
 #add-project-modal {
   width: 920px;
   max-width: calc(100vw - 32px);
@@ -300,7 +298,6 @@ select#agencyCode {
   }
 }
 
-/* Join Project: applies at every screen size */
 #join-project-modal {
   width: 480px;
   max-width: calc(100vw - 32px);

@@ -40,7 +40,6 @@ HTTP_TO_GRPC = {
 
 
 class ProjectsService(pb_grpc.ProjectsServiceServicer):
-    """The BFF's projects.v1 service, backed by the Projects team's gRPC or REST API."""
 
     def __init__(self, client):
         self.client = client
@@ -78,8 +77,6 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
 
         except (TypeError, OverflowError):
             await context.abort(grpc.StatusCode.INTERNAL, "Invalid response from Projects API")
-
-    # ------------------------------------------------------------------ projects
 
     async def CreateProject(self, request, context):
         if (
@@ -166,8 +163,6 @@ class ProjectsService(pb_grpc.ProjectsServiceServicer):
             return pb.GetProjectResponse(project_info=project_to_proto(result["projectInfo"]))
 
         return await self._execute(context, operation)
-
-    # ------------------------------------------------------------------ prices
 
     async def GetUnitPrice(self, request, context):
         if not request.category.strip():

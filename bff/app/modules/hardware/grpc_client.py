@@ -5,16 +5,10 @@ import grpc
 
 from proto import hardware_pb2_grpc as pb_grpc
 
-# Metadata a caller may send that the Hardware team's server understands.
 FORWARDED_METADATA = ("idempotency-key",)
 
 
 class HardwareGrpcClient:
-    """Calls the Hardware team's server (hardware.v1).
-
-    HardwareService calls carry our team's Basic credentials. AuthService calls carry
-    the caller's own `authorization` entry (a Bearer token), and OpsService needs none.
-    """
 
     def __init__(
         self,
@@ -47,7 +41,6 @@ class HardwareGrpcClient:
         }
 
     async def call(self, service: str, method: str, request, metadata=()):
-        """Send `request` unchanged to `service.method` upstream and return the response."""
         stub_method = getattr(self.stubs[service], method)
         if service == "HardwareService":
             metadata = (*self.team_metadata, *metadata)
@@ -58,7 +51,6 @@ class HardwareGrpcClient:
                 service, method, request, metadata
             ):
                 raise
-        # The contract says: on UNAVAILABLE, resend the same request_id.
         await asyncio.sleep(0.5)
         return await stub_method(request, metadata=metadata, timeout=self.timeout)
 
@@ -68,7 +60,6 @@ class HardwareGrpcClient:
 
 def _safe_to_resend(service, method, request, metadata):
     if service == "AuthService":
-        # A resent Login could count twice towards the sign-in lockout.
         return method in ("GetAuthMethods", "Me")
     if method.startswith(("List", "Get")) or service == "OpsService":
         return True
