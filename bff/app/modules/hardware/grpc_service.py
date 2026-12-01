@@ -1,10 +1,3 @@
-"""The BFF's hardware.v1 services.
-
-The BFF serves the Hardware team's contract unchanged (bff/proto/hardware.proto), so every
-RPC is forwarded as is. Method lists come from the proto, so a new RPC in the contract is
-served as soon as the stubs are regenerated.
-"""
-
 import grpc
 
 from proto import hardware_pb2 as pb
@@ -43,7 +36,6 @@ class HardwareService(_Forwarder, pb_grpc.HardwareServiceServicer):
 
     async def _abort(self, context, error):
         if error.code() == grpc.StatusCode.UNAUTHENTICATED:
-            # Our team code is wrong or expired: the caller cannot fix that.
             await context.abort(
                 grpc.StatusCode.INTERNAL,
                 "The Hardware service rejected our team credentials",
@@ -55,7 +47,6 @@ class AuthService(_Forwarder, pb_grpc.AuthServiceServicer):
     SERVICE = "AuthService"
 
     def _metadata(self, context):
-        # Logout and Me need the caller's own Bearer token.
         return tuple(
             (key, value)
             for key, value in context.invocation_metadata() or ()

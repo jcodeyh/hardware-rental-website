@@ -1,4 +1,3 @@
-"""Generates data-pipeline/adf/arm_template.json (one parameterized ADF pipeline)."""
 import json, sys
 
 def m(pairs):
@@ -49,7 +48,6 @@ ds_sql = {"type": "AzureSqlTable",
           "typeProperties": {"schema": E("@dataset().schemaName"), "table": E("@dataset().tableName")}}
 
 
-# ---------------- child pipeline: load one source ----------------
 P = "pipeline().parameters"
 SRC = f"{P}.source"
 STATE = "Get load state"
@@ -69,7 +67,6 @@ child_acts = [
                         "source": {"type": "AzureSqlSource", "queryTimeout": "00:05:00", "sqlReaderQuery": E(
                             f"@concat('SELECT COALESCE(CONVERT(varchar(23), watermark, 126), ''1900-01-01T00:00:00'') AS watermark "
                             f"FROM gov.source_state WHERE source = ''', {SRC}.name, '''')")}}},
-    # one tiny request: how many rows changed since the watermark, and the newest change time
     {"name": DELTA, "type": "Lookup", "policy": pol("0.00:05:00"),
      "dependsOn": [{"activity": STATE, "dependencyConditions": ["Succeeded"]}],
      "typeProperties": {"firstRowOnly": True,

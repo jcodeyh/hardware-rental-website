@@ -1,15 +1,9 @@
-/* Dashboard — uses the shared .app-container / .navbar / .main-content /
-   .page-title / .btn-* styles from LandingPage.css, so it matches the
-   Landing and Project pages. Only dashboard-specific pieces live here. */
-
-/* index.css makes every <button> full width and 35px tall — undo here */
 .dash button { width: auto; height: auto; }
 .dash .btn { display: inline-flex; align-items: center; justify-content: center; }
 .dash a.btn { text-decoration: none; }
 
 .dash-nav-left { display: flex; align-items: center; gap: 16px; }
 
-/* ── Filter toolbar (white card like the project cards) ── */
 .dash-toolbar {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -70,7 +64,6 @@
 .dash-chip button { background: transparent; color: #1e40af; padding: 0 6px; line-height: 1; font-size: 1rem; }
 .dash-chip button:hover { color: #dc2626; }
 
-/* ── Status lines ── */
 .dash-range { margin: 0 0 16px; color: #64748b; font-size: 0.9rem; }
 .dash-error {
   background-color: #fef2f2;
@@ -107,7 +100,6 @@
 .dash-note { color: #64748b; font-size: 0.85rem; margin: 8px 0 0; }
 .dash-muted { color: #64748b; }
 
-/* ── Cards ── */
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .dash-card {
   background: #ffffff;
@@ -132,7 +124,6 @@
 .dash-toggle { font-size: 0.8rem; padding: 4px 10px; white-space: nowrap; }
 .dash-wide { grid-column: 1 / -1; }
 
-/* ── Bar charts ── */
 .dash-bars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .dash-bars li {
   display: grid;
@@ -168,7 +159,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Price range chart ── */
 .dash-range-track {
   position: relative;
   height: 22px;
@@ -228,7 +218,6 @@
 .dash-legend-band { width: 22px; height: 12px; border-radius: 3px; background: #93c5fd; }
 .dash-legend-dot { width: 12px; height: 12px; border-radius: 50%; background: #1d4ed8; }
 
-/* ── Tooltip ── */
 .dash-tooltip {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -246,7 +235,6 @@
   pointer-events: none;
 }
 
-/* ── Tables ── */
 .dash-card .table { margin: 0; font-size: 0.9rem; }
 .dash-card .table th {
   background: #f1f5f9;
@@ -263,7 +251,6 @@
 .dash-card { overflow-x: visible; }
 .dash-table { display: table; }
 
-/* ── Budget context ── */
 .dash-budget-total { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; color: #475569; }
 .dash-budget-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .dash-budget input {
@@ -287,7 +274,6 @@
 .dash-over { background: #fef2f2; color: #dc2626; }
 .dash-unknown { background: #fef9c3; color: #a16207; }
 
-/* ── Responsive ── */
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: 1fr; }
 }

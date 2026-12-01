@@ -12,7 +12,7 @@ const { user } = useAuth();
 const [leaving, setLeaving] = useState(false);
 
 const handleLeave = async (e) => {
-  e.stopPropagation(); // Prevent opening the project
+  e.stopPropagation();
   if (leaving) return;
 
   if (!user?.userId || !user?.orgId) {
@@ -44,7 +44,7 @@ const handleLeave = async (e) => {
     setLeaving(false);
   }
 };
-  // Extract hardware keys (e.g., "HW set 1", "HW set 2" or "hw1", "hw2")
+
   const hwEntries = Object.entries(hardware);
 
   return (

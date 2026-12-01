@@ -10,7 +10,6 @@ VENDORS = {
 
 
 class FakeVendorsService(pb_grpc.VendorDataServiceServicer):
-    """In-memory stand-in for the Users team's VendorDataService (same vendors.proto)."""
 
     def __init__(self, users):
         self.users = users

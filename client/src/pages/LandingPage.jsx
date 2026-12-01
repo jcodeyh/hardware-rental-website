@@ -56,7 +56,7 @@ const LandingPage = () => {
   }, []);
 
   const handleJoinProject = async (newProject) => {
-    // Re-fetch user projects from backend after joining
+
     await fetchProjects();
     setIsJoinModalOpen(false);
   };
@@ -79,7 +79,6 @@ const LandingPage = () => {
       toast.success(`Project ${newProject.id} created`);
       (result.warnings || []).forEach((w) => toast.warning(w));
 
-      // Re-fetch user projects from backend after creating
       await fetchProjects();
       setIsAddModalOpen(false);
       return true;

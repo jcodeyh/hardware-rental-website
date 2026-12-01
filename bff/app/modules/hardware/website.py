@@ -1,10 +1,3 @@
-"""Website views built from several hardware.v1 calls.
-
-These used to be BFF-only RPCs (CheckIn, GetProjectHardware, GetUserHardware). The BFF now
-serves the Hardware team's contract as is, so the HTTP layer composes them here, over the
-BFF's own loopback HardwareService.
-"""
-
 import asyncio
 from dataclasses import dataclass
 
@@ -52,7 +45,6 @@ async def all_pages(method, request_type, **fields):
 
 
 async def get_many(stub, hardware_ids):
-    """Hardware records by id; unknown ids are left out."""
     unique = list(dict.fromkeys(hardware_ids))
     results = await asyncio.gather(
         *[
@@ -123,7 +115,6 @@ async def user_hardware(stub, user_id):
 
 
 async def check_in(stub, project_id, hardware_id, quantity, reason, request_id):
-    """Return `quantity` units, spread over the project's open checkouts (oldest first)."""
     checkouts = await all_pages(
         stub.ListCheckouts,
         pb.ListCheckoutsRequest,
