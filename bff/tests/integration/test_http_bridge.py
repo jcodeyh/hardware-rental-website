@@ -870,7 +870,6 @@ async def test_delete_project_is_for_the_creator_only(bff):
     assert response.status_code == 200
     assert response.json() == {"success": True, "warnings": []}
     assert projects.deleted == [{"projectId": "P_OWN", "orgId": "AUS", "userId": "u_maria"}]
-    # Nothing was checked out, so the whole reservation went back to the pool.
     assert upstream.state.hardware["hw1"].reserved == 0
 
 

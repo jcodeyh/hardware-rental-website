@@ -43,7 +43,6 @@ const AddProjectModal = ({ isOpen, onClose, allSystemProjects = [], onCreateProj
       return;
     }
 
-    // Check if Project ID already exists in the system registry
     const idExists = allSystemProjects.some(
       (p) => p.id.toLowerCase() === cleanId.toLowerCase()
     );

@@ -1,12 +1,3 @@
-/* =====================================================================
-   Merge procedures: staging -> raw history. Called by ADF after each copy.
-   Austin / Dallas republish the whole dataset on every refresh, so their
-   Socrata :id values are not trustworthy keys. We key on a SHA-256 of the
-   record content plus an ordinal for genuinely identical lines.
-   Texas updates incrementally and keeps :id stable, so it keys on :id.
-   Re-running a load never creates duplicates.
-   ===================================================================== */
-
 CREATE OR ALTER PROCEDURE gov.usp_record_state
     @source varchar(20), @published_epoch bigint, @pulled int, @inserted int, @updated int, @watermark datetime2(3)
 AS

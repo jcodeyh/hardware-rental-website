@@ -67,7 +67,6 @@ const compactUsd = (v) =>
     ? v.toLocaleString("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 })
     : "—";
 
-// Horizontal bar chart, one series. Hover a row for the exact numbers.
 function BarChart({ rows, label, value, format, tooltip }) {
   const [hover, setHover] = useState(null);
   const max = Math.max(...rows.map((r) => value(r) || 0), 1);
@@ -92,7 +91,6 @@ function BarChart({ rows, label, value, format, tooltip }) {
   );
 }
 
-// Low–high band (25th–75th percentile) with a dot at the median, on a shared $ axis.
 function PriceRangeChart({ rows, priceLabel }) {
   const [hover, setHover] = useState(null);
   const priced = rows.filter((r) => typeof r.median === "number");
@@ -156,7 +154,6 @@ function PriceRangeChart({ rows, priceLabel }) {
   );
 }
 
-// Card with a chart / table toggle so exact values are always reachable.
 function ChartCard({ title, subtitle, wide, table, children }) {
   const [showTable, setShowTable] = useState(false);
   return (

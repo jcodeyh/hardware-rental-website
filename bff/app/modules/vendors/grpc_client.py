@@ -21,8 +21,6 @@ class VendorsGrpcClient:
         return (("authorization", f"Bearer {access_token}"),)
 
     async def list_vendors(self, access_token, query="", page=1, page_size=20):
-        # government is left empty on purpose: the service then uses the agency
-        # verified from the access token.
         return await self.stub.ListVendors(
             pb.ListVendorsRequest(government="", query=query, page=page, page_size=page_size),
             metadata=self._metadata(access_token),

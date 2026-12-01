@@ -8,7 +8,6 @@ AGENCIES = {"AUS": "Austin", "DAL": "Dallas", "TEX": "Texas"}
 
 
 class FakeUsersService(pb_grpc.UsersServiceServicer):
-    """In-memory stand-in for the Users team's UsersService (same users.proto)."""
 
     def __init__(self):
         self.users = {}

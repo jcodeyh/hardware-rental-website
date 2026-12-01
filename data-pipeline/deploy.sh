@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Deploy the government-data pipeline from Azure Cloud Shell (bash).
-#   ./deploy.sh check    read-only: shows SQL tier/free offer, firewall, ADF regions
-#   ./deploy.sh sql      runs sql/*.sql in hardwarerental (temporary firewall rule for this shell)
-#   ./deploy.sh adf      deploys Data Factory + pipeline + trigger (trigger stays stopped)
-#   ./deploy.sh grant    lets the factory's managed identity read/write the gov schema
-#   ./deploy.sh run      starts a pipeline run (FULL=true for a full reload)
-#   ./deploy.sh start    turns on the weekly Monday 09:00 Central trigger
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH=~/bin:$PATH
@@ -17,8 +10,8 @@ ADF_NAME=${ADF_NAME:-adf-haas-govdata}
 RG=${RG:-$(az sql server list --query "[?name=='$SQL_SERVER'].resourceGroup | [0]" -o tsv)}
 ADF_LOCATION=${ADF_LOCATION:-westus}
 
-sqlrun() {  # sqlrun <file|-q query>
-  if ! command -v sqlcmd >/dev/null; then   # Cloud Shell ships without sqlcmd
+sqlrun() {
+  if ! command -v sqlcmd >/dev/null; then
     mkdir -p ~/bin && curl -sL https://github.com/microsoft/go-sqlcmd/releases/latest/download/sqlcmd-linux-amd64.tar.bz2 | tar xj -C ~/bin
     fi
   local ip; ip=$(curl -s https://api.ipify.org)
@@ -65,7 +58,7 @@ case "${1:-check}" in
   test)
     sqlrun -i sql/03_test_queries.sql -W -s " | "
     ;;
-  reset)   # wipe loaded data + watermarks (use before a clean full reload)
+  reset)
     sqlrun -Q "TRUNCATE TABLE gov.raw_austin; TRUNCATE TABLE gov.raw_dallas; TRUNCATE TABLE gov.raw_texas;
                TRUNCATE TABLE gov.stg_austin; TRUNCATE TABLE gov.stg_dallas; TRUNCATE TABLE gov.stg_texas;
                UPDATE gov.source_state SET source_published_at=NULL, watermark=NULL, last_run_at=NULL,
@@ -79,7 +72,7 @@ case "${1:-check}" in
       az datafactory pipeline-run cancel -g "$RG" --factory-name "$ADF_NAME" --run-id "$r" --is-recursive true && echo "cancelled $r"
     done
     ;;
-  steps)   # per-activity detail for the newest run (child pipelines included)
+  steps)
     since="$(date -u -d '-1 day' +%FT%TZ)"; until_="$(date -u -d '+1 hour' +%FT%TZ)"
     for r in $(az datafactory pipeline-run query-by-factory -g "$RG" --factory-name "$ADF_NAME" --last-updated-after "$since" --last-updated-before "$until_" \
         --query "sort_by(value,&runStart)[-4:].runId" -o tsv); do

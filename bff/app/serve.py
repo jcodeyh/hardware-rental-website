@@ -13,7 +13,6 @@ from app.http_api import app
 
 async def main():
     settings = get_settings()
-    # Both services run in the same container, and the HTTP bridge is the only public listener.
     if settings.grpc_host not in ("127.0.0.1", "localhost"):
         raise ValueError("For the HTTP bridge, set GRPC_HOST=127.0.0.1")
     if not settings.session_secret:
