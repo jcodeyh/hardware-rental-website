@@ -31,6 +31,5 @@ Open http://localhost:8080.
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md): decomposition, diagrams, gateway, APIs, cloud resources, configuration, deployment
-- [docs/video-guide.md](docs/video-guide.md): running order and repository map for the final video
 - [data-pipeline/README.md](data-pipeline/README.md): the data pipeline
 - [infra/README.md](infra/README.md): Container App configuration and secrets
